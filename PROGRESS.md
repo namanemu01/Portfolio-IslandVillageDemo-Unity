@@ -1,5 +1,5 @@
-# 策划调研 · 首轮定位
-- 已讨论第 01 至 05 题，含资源再生 D+E、商店补货和小游戏优先。确认项见 PROJECT.md，纸面推演见 RESEARCH.md。早期参考游戏资料仍待核实。
-- 下一步从 PENDING.md 第 06 题选择美术方向，再讨论镜头与画幅。学习停在平台适配与库存职责划分。
-- 当前仅有 Markdown，无工程、构建或设备测试。暂不写游戏代码。提交前检查文档链接和 git diff --cached --check。
-- 本轮起点 work 与远端 main 均为 e08ca08。按 AGENTS.md 的 D 规则保存，换号时重新比较 git status -sb、git rev-parse HEAD 和 git ls-remote origin refs/heads/main。
+# 2026-12-25 · 首轮策划完成
+- 九题已确认。阅读 [GDD 1.0](PROJECT.md) 区分首版 B 与长期方向。概念图左图 A 仅在原对话中，文字特征已记录。
+- 下一步按 [路线](TODO.md) 查证小游戏导出支持，整理两种引擎对比与证据，再请用户选择。暂不写游戏代码。
+- 学习停在首版验收。只有文档和纸面推演，尚无工程、真机测试或可玩构建。早期参考作品资料仍待核实。
+- 本轮基线 5341e63。同步时检查 git diff --cached --check 和本地链接，换号前重新核对 git status -sb、git rev-parse HEAD 和 git ls-remote origin refs/heads/main。
