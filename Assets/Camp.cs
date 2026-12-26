@@ -4,11 +4,21 @@ using System.Collections;
 public sealed class Camp : MonoBehaviour
 {
     Camera view;
-    Transform pivot, worker;
-    readonly Transform[] trees = new Transform[2];
-    readonly int[] cuts = new int[2];
+    Transform pivot;
+    readonly Transform[] trees = new Transform[3];
+    readonly int[] cuts = new int[3];
     int selected = -1, wood;
-    bool busy;
+    readonly CampGrid grid = new CampGrid();
+    readonly Transform[] workers = new Transform[2];
+    readonly int[] jobs = { -1, -1 };
+    string notice;
+    float until;
+
+    void Notify(string message)
+    {
+        notice = message;
+        until = Time.time + 2;
+    }
     Material bark, leaf;
 
     static Material Paint(string hex)
@@ -55,8 +65,12 @@ public sealed class Camp : MonoBehaviour
         foreach (int z in new[]{-1,1})
             Shape("Mat", PrimitiveType.Cube, new Vector3(-2,.05f,z), new Vector3(.8f,.1f,1.6f), straw);
         Shape("Rock", PrimitiveType.Cube, new Vector3(1,.4f,1), new Vector3(.9f,.8f,.9f), Paint("758598"));
-        worker = Shape("Tourist", PrimitiveType.Capsule, new Vector3(-2,.6f,-1), Vector3.one*.5f, Paint("FFCE36"));
+        workers[0] = Shape("Tourist 1", PrimitiveType.Capsule, new Vector3(-2,.6f,-1), Vector3.one*.5f, Paint("FFCE36"));
+        workers[1] = Shape("Tourist 2", PrimitiveType.Capsule, new Vector3(-2,.6f,1), Vector3.one*.5f, Paint("486CDA"));
+        grid.SetBlocked(Vector2Int.zero, true);
+        grid.SetBlocked(Vector2Int.one, true);
         Tree(0,2,2);
+        Tree(2,-3,3);
         Tree(1,3,-1);
         gameObject.AddComponent<CampInput>().Init(this, view, pivot);
     }
@@ -68,12 +82,13 @@ public sealed class Camp : MonoBehaviour
         var crown = Shape("Crown", PrimitiveType.Sphere, new Vector3(x,1.55f,z), Vector3.one*1.45f, leaf);
         crown.SetParent(trunk,true);
         trees[index] = trunk;
+        grid.SetBlocked(new Vector2Int(x,z), true);
     }
 
     public void Select(Vector2 screen)
     {
         selected = -1;
-        if (busy || !Physics.Raycast(view.ScreenPointToRay(screen), out var hit)) return;
+        if (!Physics.Raycast(view.ScreenPointToRay(screen), out var hit)) return;
         for (int i=0; i<trees.Length; i++)
             if (trees[i] && hit.transform.IsChildOf(trees[i])) selected = i;
     }
@@ -89,38 +104,79 @@ public sealed class Camp : MonoBehaviour
         }
     }
 
+    static Vector2Int Cell(Transform item) =>
+        new Vector2Int(Mathf.RoundToInt(item.position.x), Mathf.RoundToInt(item.position.z));
+
     public void Confirm()
     {
-        if (selected < 0 || busy) return;
         int target = selected;
         selected = -1;
-        busy = true;
-        StartCoroutine(Harvest(target));
+        if (target < 0 || cuts[target] >= 5) return;
+        if (System.Array.IndexOf(jobs, target) >= 0)
+        {
+            Notify("Already assigned");
+            return;
+        }
+
+        int best = -1, distance = int.MaxValue;
+        for (int i = 0; i < workers.Length; i++)
+        {
+            if (jobs[i] >= 0) continue;
+            var route = grid.Route(Cell(workers[i]), Cell(trees[target]));
+            if (route == null || route.Count >= distance) continue;
+            best = i;
+            distance = route.Count;
+        }
+        if (best < 0)
+        {
+            Notify(System.Array.IndexOf(jobs, -1) < 0
+                ? "Both busy. Try again later or house more tourists." : "No path");
+            return;
+        }
+        until = 0;
+        jobs[best] = target;
+        StartCoroutine(Harvest(best, target));
     }
 
-    // Fixed clear lanes for this test layout only.
-    IEnumerator Harvest(int i)
+    IEnumerator Harvest(int id, int target)
     {
-        Vector3 end = trees[i].position + Vector3.left;
-        Vector3 corner = new Vector3(-1,.6f,worker.position.z);
-        foreach (var point in new[]{corner, new Vector3(-1,.6f,end.z), end})
+        var worker = workers[id];
+        var tree = Cell(trees[target]);
+        // Recheck at cell boundaries so a blocked route never keeps a job locked.
+        while (true)
         {
+            var path = grid.Route(Cell(worker), tree);
+            if (path == null)
+            {
+                jobs[id] = -1;
+                Notify("Route blocked. Job cancelled.");
+                yield break;
+            }
+            if (path.Count == 0) break;
+            var point = new Vector3(path[0].x, .6f, path[0].y);
             while (worker.position != point)
             {
-                worker.position = Vector3.MoveTowards(worker.position,point,3*Time.deltaTime);
+                worker.position = Vector3.MoveTowards(worker.position, point, 3 * Time.deltaTime);
                 yield return null;
             }
         }
-        yield return new WaitForSeconds(1);
+        yield return new WaitForSeconds(2);
         wood += 3;
-        if (++cuts[i] == 5) trees[i].gameObject.SetActive(false);
-        busy = false;
+        if (++cuts[target] == 5)
+        {
+            trees[target].gameObject.SetActive(false);
+            grid.SetBlocked(tree, false);
+            if (selected == target) selected = -1;
+        }
+        jobs[id] = -1;
     }
 
     void OnGUI()
     {
-        GUI.Box(new Rect(8,8,215,32), $"Wood {wood}    T7 {cuts[0]}/5    T8 {cuts[1]}/5");
-        if (busy) GUI.Box(new Rect(8,44,105,32),"Working...");
+        GUI.Box(new Rect(8,8,285,30), $"Wood {wood}    T7 {cuts[0]}/5    T8 {cuts[1]}/5    T9 {cuts[2]}/5");
+        string Status(int id) => jobs[id] < 0 ? "Idle" : "T" + (7 + jobs[id]);
+        GUI.Box(new Rect(8,40,200,28), $"Yellow: {Status(0)}     Blue: {Status(1)}");
+        if (Time.time < until) GUI.Box(new Rect(8,72,340,30), notice);
         if (selected < 0) return;
         Rect r = Axe;
         GUI.Box(r,"");
