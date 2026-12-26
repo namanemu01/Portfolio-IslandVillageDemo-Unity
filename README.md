@@ -1,5 +1,9 @@
 # 潮汐小岛 · A2 营地原型
 
+**制作导航**　[从立项到发行](PRODUCTION.md) · [当前任务](TODO.md) · [第一间木屋验收单](SLICE.md)
+
+以下是现有 A2 灰盒的运行方法。
+
 1. Unity Hub → Add project from disk，选择包含 Assets、Packages、ProjectSettings 的仓库根目录。使用 Unity 6.3 LTS 6000.3.28f1。首次导入会生成其余默认设置。灰盒暂用内置渲染管线、Standard 和旧版 Input Manager，若修改过 Active Input Handling，选 Both 或 Input Manager 并重启。
 2. 编译结束后选 Island → Open Camp。首次生成 Assets/A1_Camp.unity，再次使用会打开已有场景。编辑状态只有入口对象。Game 窗口选 16:9，按 Play 生成营地。
 3. 拖动画面，滚轮或双指缩放，右上角转 90°。点树冠再点斧头。右上 T7、右下 T8、左上 T9。黄蓝两人从草席出发，到树旁工作 2 秒后加 3 木材。第五次树消失。退出 Play 重置。
@@ -12,4 +16,4 @@
 ## 一条命令运行回归
 有 Python 3.8+ 和已激活的 Unity 编辑器时，在仓库根目录执行 `python Tests/run_smoke.py`。默认查找 Windows Unity Hub 标准安装目录，其他位置用 `--unity "编辑器可执行文件绝对路径"`。脚本复制当前工程到临时目录，注入测试，最多等待 20 分钟，退出码为 0 且日志包含 PASS fifth cut 才通过。日志保留在 Logs。没有 Python 时仍可使用上面的原始命令。
 
-[美术选材与分工](ART.md) · [架构与存档](ARCHITECTURE.md) · [制作顺序](TODO.md)
+[美术选材与分工](ART.md) · [架构与存档](ARCHITECTURE.md) · [平台验证](ENGINE.md)
