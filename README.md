@@ -11,3 +11,5 @@
 
 ## 一条命令运行回归
 有 Python 3.8+ 和已激活的 Unity 编辑器时，在仓库根目录执行 `python Tests/run_smoke.py`。默认查找 Windows Unity Hub 标准安装目录，其他位置用 `--unity "编辑器可执行文件绝对路径"`。脚本复制当前工程到临时目录，注入测试，最多等待 20 分钟，退出码为 0 且日志包含 PASS fifth cut 才通过。日志保留在 Logs。没有 Python 时仍可使用上面的原始命令。
+
+[美术选材与分工](ART.md) · [架构与存档](ARCHITECTURE.md) · [制作顺序](TODO.md)
