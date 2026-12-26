@@ -1,13 +1,8 @@
-# 潮汐小岛 · 暂名
-Portfolio-IslandVillageDemo-Unity
+# 潮汐小岛 · A1 营地原型
 
-这是新项目的策划与学习起点，尚未创建 Unity 工程。与第三人称项目完全分开。可查阅 [游戏设计文档 GDD 1.0](PROJECT.md)、[待选问题](PENDING.md) 和 [第一课](LEARNING.md)。
+1. Unity Hub → Add project from disk，选择包含 Assets、Packages、ProjectSettings 的仓库根目录。使用 Unity 6 LTS 6000.0.62f1。首次导入会生成其余默认设置。灰盒暂用内置渲染管线、Standard 和旧版 Input Manager，若修改过 Active Input Handling，选 Both 或 Input Manager 并重启。
+2. 编译结束后选 Island → Open Camp。首次生成 Assets/A1_Camp.unity，再次使用会打开已有场景。编辑状态只有入口对象。Game 窗口选 16:9，按 Play 生成营地。
+3. 拖动画面，滚轮或双指缩放，右上角转 90°。点树冠再点斧头，观察黄色胶囊游客走到树旁。每次确认暂加 3 木材，实际在工作完成后入账。忙时不接单。第五次完成该树消失，单树累计 15 木材。退出 Play 重置。
+4. 验收时分别试拖过树、仅点树、连点斧头和四次转向。前两项不派工，连点只结算一次，四转回原视角。遇到错误请保留 Console 第一条红色报错。
 
-技能未识别时读 .agents/skills/project-handoff/SKILL.md 和 references。
-
-## 当前阶段 · 技术选型准备
-只需 Markdown 阅读器，无需安装引擎、配置变量或启动服务。先看 [进度](PROGRESS.md)、[决策](CONVERSATION.md) 和 [调研](RESEARCH.md)。待办见 [里程碑](TODO.md)，[候选架构](ARCHITECTURE.md) 尚未定案。检查文档可运行 `git diff --check` 并逐个打开相对链接。
-
-换号前按 [换号清单](.agents/skills/project-handoff/references/account.md) 分别检查文档、远端同步和旧授权。新会话启动语可用“请按 AGENTS.md 和 $project-handoff 核对分支与远端，复述已确认目标、待答问题和学习停点，按 TODO 第一项继续。暂不写游戏代码。”
-
-技术选型阶段已整理 [引擎与平台调研](ENGINE.md)，已选 Unity + C#，编辑器优先并尽早验证微信和抖音小游戏。
+[进度](PROGRESS.md) · [设计](PROJECT.md) · [学习](LEARNING.md) · [换号](.agents/skills/project-handoff/references/account.md)
