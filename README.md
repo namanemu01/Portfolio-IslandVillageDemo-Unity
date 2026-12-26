@@ -8,3 +8,6 @@
 自动回归仅在干净的临时工程副本中运行。复制 Tests/CampSmoke.cs 到副本 Assets/Editor，执行 Unity.exe -batchmode -projectPath "<副本绝对路径>" -executeMethod CampSmoke.Run -logFile "<日志绝对路径>"。脚本自动进入 Play 并退出编辑器，检查退出码 0 和 PASS fifth cut。不要加 -quit。
 
 [进度](PROGRESS.md) · [设计](PROJECT.md) · [学习](LEARNING.md) · [换号](.agents/skills/project-handoff/references/account.md)
+
+## 一条命令运行回归
+有 Python 3.8+ 和已激活的 Unity 编辑器时，在仓库根目录执行 `python Tests/run_smoke.py`。默认查找 Windows Unity Hub 标准安装目录，其他位置用 `--unity "编辑器可执行文件绝对路径"`。脚本复制当前工程到临时目录，注入测试，最多等待 20 分钟，退出码为 0 且日志包含 PASS fifth cut 才通过。日志保留在 Logs。没有 Python 时仍可使用上面的原始命令。

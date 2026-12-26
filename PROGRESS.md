@@ -4,3 +4,4 @@
 - 2026-12-26，ZIP 与 GitHub main f891581 对照无内容差异。隔离克隆 Logs/Check，按 D 同步，远端以 git ls-remote origin refs/heads/main 核对。ZIP 本身无 Git 历史。
 - Unity 6000.3.28f1 批处理 Play Mode，A1 拖动、四向点选、复位、单次结算通过。首次启动 UnityEditor.Search 索引异常，测试延迟进入 Play 后未复现。A2 按 README 回归通过，含最近人选、排他、满员拒单、绕石、断路取消、重派和第五次清树。输入由脚本模拟，未做手感、真机或平台验证。
 - 下一步 A3，先将 Camp.Harvest 结算拆出，用第四次后重开、第五次重放验证库存只加一次。尚无持久化。教学停在 CampGrid.Route，未确认掌握。
+- 已增加 Tests/run_smoke.py。模拟编辑器验证成功、缺少完成标记、非零退出码三种分支。当前云端无 Unity，脚本待真实编辑器验证。
