@@ -13,5 +13,5 @@
 
 - 手机端已完成。对照 7faa9b2 与 7abdada 的改动范围，静态核对 Camp.Harvest 与 Tests/CampSmoke.cs。前两棵合计 6，T9 断路释放任务后仍为 6，重新派工四次共 18，第五次共 21 并清树。以上是预期，当前脚本未单独断言 18。运行 python3 Tests/run_smoke.py 退出码 2，缺少 Unity 6000.3.28f1，未进入编辑器。
 - 电脑端待做。按 README 在隔离副本对照 7faa9b2 与当前工程（Unity 代码基线 7abdada）。测试已改用只读查询，勿重复改造。记录版本、场景、退出码、日志及 PASS fifth cut，执行 CampViews 四向三视距取样。基线失败先定位。未验证前保留 TODO 未勾选项。
-- 手机端下一步。准备 A3.1 结算测试案例，等电脑端截图到位再审视距。暂不并行修改 Assets 和 Tests。两端都从这里接续，不重开策划问卷。
+- 手机端 A3.1 准备完成。见 SLICE.md 末节。Python 参考模型校验 31 行，另注入 4 个错误预期均被识别。未执行 C# 或真实存档。电脑端仍先复核 A2，待通过后将同一数据用于 C# 回归。手机端待截图审视距，未改 Assets 和 Tests。
 - 第 17 题已结束。树型、比例、伐木与木屋表现见 ART.md，尚未制成正式模型。Prototypes/completion.html 单栋小样有 Chromium 模拟触控记录，未验证真机、Unity 和多栋存档。两张概念图在 ArtReferences。
