@@ -26,3 +26,6 @@
 - 手机端 [木屋分色试摆](ArtReferences/Hut01/README.md) 在 Blender 使用第一版地面和第二版树，GLB 分五组，未接入 Unity。电脑端仍先复核 A2。
 - 手机端 [第二版木屋](ArtReferences/Hut02/README.md) 完成 Blender 试摆与五组 GLB 回读。门口隐藏规则已记录，未实现。电脑端仍先跑 A2，暂不批量铺高细节模型。
 - 手机端 [首位游客](ArtReferences/Visitor01/README.md) 完成静态 GLB 回读与 Blender 门前试摆。待评审经营视距比例和工具辨识度。未做绑定和 Unity 实测，电脑端仍先复核 A2。
+- Visitor01 仅用于比例和位置占位。候选图 pose-test.png 身形偏长，未定稿，项目助手未代传第三方平台。先比较侧脸、关节和绑定动作，再决定是否采用。电脑端 A2 顺序不变。
+- 用户已用混元生成男游客，用户见到 5 次额度，已生成两次，刷新周期与是否为总额度均未确认，暂停额外生成。仅见截图，Aman.glb 71.82 MB、Aman.fbx 121.86 MB 原件未收到。先检查 GLB 与授权，再做减面和动作测试。
+- 手机端完成 [在线施工预演](ArtReferences/Build01/README.md)。Blender 画面与字幕，非 Unity 实测。电脑端仍按 A2 基线任务接续，人物候选缺模型原件。
