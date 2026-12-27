@@ -1,5 +1,9 @@
 # 制作进度 · 两端共用
 
+## 2026-12-27 电脑端 · Aman 本地检查完成
+
+d91f1f9 基线，Blender 5.3.1 后台 Python 分别导入 GLB/FBX，均 993,876 三角面、539,624 顶点、1 材质、无骨骼。静态指缝与双腿可分，未验证动作。GLB 退化面更少，建议作高模参考。Ground01、Hut02、T7v2 比例图与报告只存电脑 Logs/AmanReview/report.html。模型授权待核，原件与衍生图均未上传。未动 Unity 业务代码。主线下一步仍按 TODO 补 A2 带 HUD 短片，人物支线待评比例再决定是否重拓扑。
+
 ## 2026-12-27 电脑端接管 · A2 自动回归通过
 
 - 原 ZIP 对照 5045c41，仅 Unity 补写版本修订号和 24 个本地额外文件。已在同级目录备份 57 个文件并校验哈希，原路径接入 Git main 跟踪 origin/main，基线 4a94a78（Assets、Tests、Packages、ProjectSettings 与 7abdada 一致）。本地场景、设置和锁文件保留，未纳入此次提交。同步见 README。
