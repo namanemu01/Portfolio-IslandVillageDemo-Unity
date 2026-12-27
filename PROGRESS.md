@@ -18,3 +18,4 @@
 
 ## 手机端并行准备
 已整理 [T7 选材单](ArtReferences/T7.md)，统一树高约为成人两倍。尚无正式模型、采购或 Unity 验收。电脑端第一步是在能访问已激活 Unity 的环境核对版本，按 README 运行 python Tests/run_smoke.py。成功后在编辑器使用 Island/Capture Camp Views。无法访问本机时先指出缺少的环境，不把网页版对话视为本机编辑器。
+- [T7 分色样件与四向图](ArtReferences/T7Study/README.md) 已用 Blender 4.3.2 生成，FBX 回读 6436 三角面。手机端待评审，未入 Assets、未测 Unity。电脑端仍先复核 A2。
