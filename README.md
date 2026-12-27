@@ -1,6 +1,22 @@
 # 潮汐小岛 · A2 营地原型
 
-**Windows 双击验证当前 A2**　先登录 Unity Hub，确认已安装并激活 6000.3.28f1。解压最新 ZIP 到新文件夹，在 Assets 同级双击 CheckCamp.cmd。无需 Python。若提示路径，粘贴对应 Editor 目录下 Unity.exe 的完整路径。脚本使用 Windows PowerShell 和 robocopy，在新建的临时副本运行，最多等 20 分钟。看到 PASS - A2 camp - 25 checkpoints 才算本轮通过。失败保留窗口截图和 Logs 下对应的 CampCheck 日志。临时副本路径显示在窗口，Unity 退出后可按路径清理本次副本。该入口仅适用于当前四向 A2，历史版仍按下文原始命令验证。
+## 电脑与手机交接
+
+电脑沿用原目录，已接入 Git。每次接手先运行以下只读对照和远端更新检查。
+
+~~~powershell
+git status -sb
+git rev-parse HEAD
+git fetch origin
+git log --oneline --left-right HEAD...origin/main
+git diff --stat HEAD origin/main
+~~~
+
+先核对本地修改及未跟踪文件是否与更新重叠。仅落后且无冲突时关闭 Unity 编辑器并执行 git merge --ff-only origin/main。双方有新提交或文件重叠就先保留各自改动并比较。两端分开编辑文件，当前交接端维护公共进度。只按路径暂存本次成果，检查 git diff --cached，再次核对远端后提交推送，最后用 git ls-remote origin refs/heads/main 对照 HEAD。无需反复解压 ZIP。
+
+Windows 两个回归入口使用 -force-d3d11 避开本机 D3D12 初始化故障，仅影响测试进程。非默认安装路径可设置当前终端的 UNITY_EDITOR 指向 Unity.exe，再运行 .\CheckCamp.cmd。历史对照只替换启动器，保留对应版本的游戏和 CampSmoke.cs。
+
+**Windows 双击验证当前 A2**　先登录 Unity Hub，确认已安装并激活 6000.3.28f1。在已同步的 Git 工程根目录双击 CheckCamp.cmd。无需 Python。若提示路径，粘贴对应 Editor 目录下 Unity.exe 的完整路径。脚本使用 Windows PowerShell 和 robocopy，在新建的临时副本运行，最多等 20 分钟。看到 PASS - A2 camp - 25 checkpoints 才算本轮通过。失败保留窗口截图和 Logs 下对应的 CampCheck 日志。临时副本路径显示在窗口，Unity 退出后可按路径清理本次副本。该入口仅适用于当前四向 A2，历史版仍按下文原始命令验证。
 **制作导航**　[从立项到发行](PRODUCTION.md) · [当前任务](TODO.md) · [第一间木屋验收单](SLICE.md)
 
 以下是现有 A2 灰盒的运行方法。
@@ -19,5 +35,5 @@
 
 [美术选材与分工](ART.md) · [架构与存档](ARCHITECTURE.md) · [平台验证](ENGINE.md)
 
-## A2 构图对照（待 Unity 实测）
+## A2 构图对照（电脑端已取样）
 在 Island → Open Camp 后按 Play，等营地出现，选择 Island → Capture Camp Views。当前内置管线下生成 12 张 1280×720 无 HUD 图片，保存在工程 Logs/Views-时间戳，Console 打印路径。先比较 camp-000-size3、5、7。检查拍完后原镜头恢复。此工具只比较构图，斧头、按钮与安全区仍需在 Game 或手机检查。Logs 不随 Git 同步。

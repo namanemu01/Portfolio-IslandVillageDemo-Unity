@@ -26,8 +26,9 @@ def main():
         for folder in ("Assets", "Packages", "ProjectSettings"):
             shutil.copytree(ROOT / folder, project / folder)
         shutil.copy2(ROOT / "Tests/CampSmoke.cs", project / "Assets/Editor/CampSmoke.cs")
+        graphics = ["-force-d3d11"] if os.name == "nt" else []
         try:
-            result = subprocess.run([str(editor), "-batchmode", "-projectPath", str(project),
+            result = subprocess.run([str(editor), "-batchmode", *graphics, "-projectPath", str(project),
                                      "-executeMethod", "CampSmoke.Run", "-logFile", str(log)],
                                     timeout=1200, check=False)
         except subprocess.TimeoutExpired:

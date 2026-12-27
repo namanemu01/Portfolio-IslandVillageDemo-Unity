@@ -1,6 +1,14 @@
 # 制作进度 · 两端共用
 
-**当前阶段**　预制作实操。共同目标是 [第一间木屋](SLICE.md)。优先复核 A2，再按 [执行清单](TODO.md) 启动 A3.1。
+## 2026-12-27 电脑端接管 · A2 自动回归通过
+
+- 原 ZIP 对照 5045c41，仅 Unity 补写版本修订号和 24 个本地额外文件。已在同级目录备份 57 个文件并校验哈希，原路径接入 Git main 跟踪 origin/main，基线 4a94a78（Assets、Tests、Packages、ProjectSettings 与 7abdada 一致）。本地场景、设置和锁文件保留，未纳入此次提交。同步见 README。
+- 本机 Unity 6000.3.28f1 LTS，Assets/A1_Camp.unity，隔离批处理 Play Mode。原 CheckCamp.cmd 在 D3D12 初始化时设备重置 887a0005/887a0007，Unity 退出 1073741845，脚本退出 1，未进入断言。日志 Logs/CampCheck-7915-2882.log。仅将 Windows 测试启动参数改为 D3D11，未改游戏或工程渲染设置。
+- CheckCamp.cmd 退出 0，Logs/CampCheck-8101-25717.log 完整通过 25 项。Python 同参数对照 7faa9b2 原游戏和测试（Logs/Base7/Logs/CampSmoke-l6k0xn76.log，18 项）与当前版（Logs/CampSmoke-aze5qh_m.log，25 项），均退出 0，均以 PASS fifth cut 结束。当前两入口顺序相同。改名点选、双人派工、断路后仍为 6、重派五次达到 21 并清树通过。未单独断言 18 木材。许可客户端校验和令牌更新报错未阻止测试。
+- 额外隔离诊断调用 Island/Capture Camp Views，退出 0。Logs/CameraAudit/camera.log，Logs/CameraAudit/Logs/Views-20261227-221253-573 下四向三档共 12 张 1280×720 无 HUD 图。相机恢复通过。Size 5 选中 T9，切到 3 后树冠中心相对屏高 1.036，斧头矩形顶边 y=0。模拟拖动后中心回到 0.696，斧头 y=55.39，未派工。临时诊断脚本有两个未用局部函数警告。日志与图片仅在电脑本地。
+- 依用户要求停在同步和验证。未录操作短片，未测真实触控、小游戏、存档和手感。下次先核对两端版本，再补带 HUD 的 T9 操作记录。尚未关闭旧版旋转入口，未开展新玩法或美术。无阻塞选题。
+
+## 手机端历史准备（以下待办以顶部最新实测为准）
 
 ## 证据和边界
 
@@ -17,6 +25,7 @@
 - 第 17 题已结束。树型、比例、伐木与木屋表现见 ART.md，尚未制成正式模型。Prototypes/completion.html 单栋小样有 Chromium 模拟触控记录，未验证真机、Unity 和多栋存档。两张概念图在 ArtReferences。
 
 ## 手机端并行准备
+
 已整理 [T7 选材单](ArtReferences/T7.md)，统一树高约为成人两倍。尚无正式模型、采购或 Unity 验收。电脑端第一步是在能访问已激活 Unity 的环境核对版本，按 README 运行 python Tests/run_smoke.py。成功后在编辑器使用 Island/Capture Camp Views。无法访问本机时先指出缺少的环境，不把网页版对话视为本机编辑器。
 - [T7 分色样件与四向图](ArtReferences/T7Study/README.md) 已用 Blender 4.3.2 生成，FBX 回读 6436 三角面。手机端待评审，未入 Assets、未测 Unity。电脑端仍先复核 A2。
 - 手机端已确认首版 A。电脑端先跑原 A2 四向基线，再单独关闭玩家旋转入口，保留编辑器诊断。调整输入与测试后按 SLICE.md 验收固定镜头。当前 Unity 仍可旋转。
