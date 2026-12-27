@@ -49,7 +49,7 @@ public sealed class Camp : MonoBehaviour
     static Material Paint(string hex)
     {
         ColorUtility.TryParseHtmlString("#" + hex, out var color);
-        return new Material(Shader.Find("Standard")) { color = color };
+        return new Material(Resources.Load<Material>("CampPaint")) { color = color };
     }
 
     Transform Shape(string label, PrimitiveType type, Vector3 at, Vector3 size, Material paint)

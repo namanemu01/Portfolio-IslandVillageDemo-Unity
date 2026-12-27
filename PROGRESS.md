@@ -1,5 +1,9 @@
 # 制作进度 · 两端共用
 
+## 2026-12-27 电脑端 · A2 录像验收
+
+基线 35a7af2。首次 Windows 构建 Camp.Paint 查找 Standard 得到 null，改为引用 Resources/CampPaint.mat 模板。隐藏窗口黑帧弃用，隔离窗口重录，[视频及五个关键帧](Tests/Evidence/A2/README.md) 已回读。构建与 Player 退出 0，CheckCamp.cmd 25/25 退出 0。电脑日志 Logs/HudStudy/visible.log、Logs/CampCheck-18453-19445.log。未测真机触控。T9 按钮压住库存栏，见 PENDING。固定镜头方向已定，不重复询问。下一步按答复验证边缘行为。
+
 ## 2026-12-27 电脑端 · Aman 本地检查完成
 
 d91f1f9 基线，Blender 5.3.1 后台 Python 分别导入 GLB/FBX，均 993,876 三角面、539,624 顶点、1 材质、无骨骼。静态指缝与双腿可分，未验证动作。GLB 退化面更少，建议作高模参考。Ground01、Hut02、T7v2 比例图与报告见 [手机端可读图文版](ArtReferences/AmanReview/README.md)。按用户要求共享 13 张渲染图与报告。模型授权待核，原件、贴图和日志留在电脑。未动 Unity 业务代码。主线下一步仍按 TODO 补 A2 带 HUD 短片，人物支线待评比例再决定是否重拓扑。
