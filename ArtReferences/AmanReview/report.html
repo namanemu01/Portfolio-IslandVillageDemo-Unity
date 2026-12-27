@@ -1,0 +1,40 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aman · 男游客高模检查</title>
+<style>body{margin:auto;max-width:1100px;padding:4vw;font:17px/1.75 "Microsoft YaHei",sans-serif;color:#233c36;background:#faf8f0}h1,h2{line-height:1.25}h2{margin-top:2em;border-top:1px solid #b3c0b5;padding-top:1em}small,figcaption{color:#52726b}figure{margin:0 0 1em}img{width:100%;display:block;border-radius:8px}a{color:#086e67}section{display:grid;grid-template-columns:1fr 1fr;gap:14px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid #c7cdc4}th{background:#164e45;color:white}@media(max-width:650px){body{font-size:14px}section{display:block}}@media print{figure,table{break-inside:avoid}}</style>
+<small>潮汐小岛　 /　电脑端独立试验　 /　2026-12-27　 /　Blender 5.3.1 · Cycles</small>
+<h1>Aman 男游客 · 高模检查</h1>
+<p><b>建议保留 GLB 作为高模母版。</b>足够用于静态评审和低模烘焙。正式可玩角色仍需重拓扑、绑定和动作验证。授权未核实，仅供项目评审。点击图片查看原尺寸。</p>
+<figure><a href="scale.png"><img src="scale.png"></a><figcaption>45° 正交试摆。Ground01 地面、Hut02 木屋、T7v2 树与原始 A 姿势人物。额外放入一棵标准树方便对照。</figcaption></figure>
+<h2>01　两个源文件</h2>
+<table><tr><th>导入后统计</th><th>GLB</th><th>FBX</th></tr>
+<tr><td>字节</td><td>71,815,528</td><td>121,861,260</td></tr>
+<tr><td>三角面 / 顶点</td><td colspan="2">均为 993,876 / 539,624，全部三角形，边 1,532,955</td></tr>
+<tr><td>对象 / 材质 / UV</td><td colspan="2">各 1 个网格、1 个材质、1 套 UVMap</td></tr>
+<tr><td>内嵌贴图</td><td>3 × 4096²，底色、金属度与粗糙度合图、法线</td><td>4 × 4096²，底色、金属度、粗糙度、法线</td></tr>
+<tr><td>骨骼 / 顶点组 / 动作 / 形态键</td><td colspan="2">均为 0</td></tr>
+<tr><td>严格同位置顶点合并后</td><td>496,695 点</td><td>496,651 点</td></tr>
+<tr><td>零面积面</td><td>14</td><td>102</td></tr>
+<tr><td>同位置合并后超过两面共用的边</td><td>10</td><td>76</td></tr></table>
+<p>按世界坐标比较，三角索引顺序完全一致，坐标分量最大差约 5.85×10⁻⁷ Blender 单位。两者轮廓相同。GLB 数值退化更少且文件较小。FBX 可留作分通道贴图与交换备份。未验证两者贴图逐像素一致。</p>
+<p>UV 均落在 0–1 内，未发现非有限数或零面积 UV 三角形，面积绝对值累加约 74.13%，不等于无重叠覆盖率。未穷举 UV 重叠与自交。Blender 基础校验未修正数据，但叉积及边计数另检出上表问题。GLB 原始索引有 547 个连通片、84,282 条边界边，精确同位合并后两格式都只剩一个连通体，边界边为零。大量断边与接缝拆点相符，不宜直接焊接破坏 UV 或法线。数字来自副本的数组分析，没有改写模型。</p>
+<h2>02　四向观察</h2><section>
+<figure><a href="front.png"><img src="front.png"></a><figcaption>正面 · 自然张手的 A 姿势</figcaption></figure>
+<figure><a href="side.png"><img src="side.png"></a><figcaption>侧面 · 下巴、颈部与衣领</figcaption></figure>
+<figure><a href="back.png"><img src="back.png"></a><figcaption>背面 · 后颈、肩胛与短裤</figcaption></figure>
+<figure><a href="above.png"><img src="above.png"></a><figcaption>斜俯视 · 俯角 45°</figcaption></figure>
+</section>
+<h2>03　粘连与变形风险</h2>
+<p>将高度统一到 2 后做水平截面。高度 0.86–0.91 的多个截面可分辨双手各四条长指轮廓，0.96 可辨拇指；0.57 和 0.84 双腿分开，1.17 与 1.29 两臂和躯干分开。静态下未发现跨腿、手贴大腿或腋下大块搭桥。指根、袖口、裤裆仍需用弯曲动作检查。头颈自然连续，胡须、头发、护目镜、腕表、鞋服未独立分件，不能直接独立换装或活动。眼口没有表情控制。脚趾和鞋带不宜视为独立可动结构。</p><section>
+<figure><a href="chin.png"><img src="chin.png"></a><figcaption>下颌与衣领间有空间，胡须贴着颈部</figcaption></figure>
+<figure><a href="under.png"><img src="under.png"></a><figcaption>腋下与袖口，抬臂后需复测</figcaption></figure>
+<figure><a href="handL.png"><img src="handL.png"></a><figcaption>戴表侧 · 掌心与指缝</figcaption></figure>
+<figure><a href="handR.png"><img src="handR.png"></a><figcaption>另一侧 · 握斧需要重新检查指根</figcaption></figure>
+</section>
+<h2>04　经营镜头</h2>
+<p>原始世界高度约 1.132，试摆统一缩放至 2，木屋沿用 0.9 倍后屋顶约 4.13，标准树高 4，外围树沿用样板变化。正面含头发、护目镜到胡须约占总高 17%，视觉约 6 头身。项目目标约 4.5 头身且不计发型，二者量法有别，现版头部仍明显偏小。建议同身高对照放大头部、手掌与工具的版本后再定稿。未做碰撞或实际过门测试。</p>
+<figure><a href="camp.png"><img src="camp.png"></a><figcaption>经营视距 · 原站位，黄色花衬衫醒目，面部较小</figcaption></figure>
+<figure><a href="porch.png"><img src="porch.png"></a><figcaption>原门前站位 · 果篮投影与头部重叠</figcaption></figure>
+<figure><a href="entry.png"><img src="entry.png"></a><figcaption>前移站位 · 消除果篮重叠</figcaption></figure>
+<figure><a href="compare.png"><img src="compare.png"></a><figcaption>较低视角 · 观察门廊与两侧树木</figcaption></figure>
+<h2>05　处理难度与建议</h2>
+<p><b>静态展示低，能挥斧的手机角色中高，独立换装与表情高。</b>先确定比例，再做独立低模。初试约 8,000–15,000 三角面与 1K 贴图，近景对照 2K，均为实验预算。肩肘、腕指、髋膝保留可弯折的环线，高模细节烘焙至法线和底色。先用简化握拳和单独斧柄做握持测试，再检查走路、抬臂、挥斧与多人同屏。不能只靠自动减面保证关节质量。未做减面、绑定、Unity 导入或真机性能测试。</p>
+<p>桌面原件与本地副本 SHA-256 在检查前后相符。Blender 扩展缓存写入受限，导入和后台渲染成功。原始检查日志保留在电脑端。</p></html>
