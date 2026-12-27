@@ -25,3 +25,4 @@
 - 手机端 [林间小路地面样板](ArtReferences/Ground01/README.md) 已用 T7v2 做近景和经营视距 Blender 渲染，中心树试根部过渡，外围实例用于观察重复感。未进 Unity。电脑端 A2 待办不变。
 - 手机端 [木屋分色试摆](ArtReferences/Hut01/README.md) 在 Blender 使用第一版地面和第二版树，GLB 分五组，未接入 Unity。电脑端仍先复核 A2。
 - 手机端 [第二版木屋](ArtReferences/Hut02/README.md) 完成 Blender 试摆与五组 GLB 回读。门口隐藏规则已记录，未实现。电脑端仍先跑 A2，暂不批量铺高细节模型。
+- 手机端 [首位游客](ArtReferences/Visitor01/README.md) 完成静态 GLB 回读与 Blender 门前试摆。待评审经营视距比例和工具辨识度。未做绑定和 Unity 实测，电脑端仍先复核 A2。
