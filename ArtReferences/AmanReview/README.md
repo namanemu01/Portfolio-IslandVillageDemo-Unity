@@ -1,6 +1,6 @@
 # Aman 男游客 · 营地比例评审
 
-[经营视距](camp.png) · [台阶前](entry.png) · [原站位](porch.png) · [完整 HTML 报告](report.html)
+[问题与修复清单](REPAIRS.md) · [经营视距](camp.png) · [台阶前](entry.png) · [原站位](porch.png) · [完整 HTML 报告](report.html)
 
 人物高 2，标准树高 4，屋顶约 4.13。仅供静态评审，未完成绑定或授权核实。
 

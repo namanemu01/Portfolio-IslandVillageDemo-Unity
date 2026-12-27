@@ -1,12 +1,17 @@
 # 制作进度 · 两端共用
 
+## 2026-12-27 电脑端 · 第 18 题已完成
+
+- 基线 0447523。Camp.Axe 取消顶边位置限制，CampInput 忽略屏幕外按下或松开。放大时斧头随树自然裁切，移回保留选择。部分可见时仍会经过库存栏，按用户决定不另行避让。
+- Unity 6000.3.28f1，CheckCamp.cmd 29/29，Windows 构建与模拟操作退出 0。[前后视频和实测数据](Tests/Evidence/A2/README.md)。电脑日志 Logs/CampCheck-23638-15787.log、Logs/HudStudy/anchor.log。未测真机触控。
+- 电脑端下一步按 [TODO](TODO.md) 验收固定镜头，四向仅留编辑器诊断，之后推进 A3.1。手机端并行查看 [Aman 问题、修复建议和验收顺序](ArtReferences/AmanReview/REPAIRS.md)。本轮只整理模型检查结果，未改模型，授权待核。后续每步更新计划、结果、证据和下一步，交接核对远端提交。
 ## 2026-12-27 电脑端 · A2 录像验收
 
-基线 35a7af2。首次 Windows 构建 Camp.Paint 查找 Standard 得到 null，改为引用 Resources/CampPaint.mat 模板。隐藏窗口黑帧弃用，隔离窗口重录，[视频及五个关键帧](Tests/Evidence/A2/README.md) 已回读。构建与 Player 退出 0，CheckCamp.cmd 25/25 退出 0。电脑日志 Logs/HudStudy/visible.log、Logs/CampCheck-18453-19445.log。未测真机触控。T9 按钮压住库存栏，见 PENDING。固定镜头方向已定，不重复询问。下一步按答复验证边缘行为。
+基线 35a7af2。首次 Windows 构建 Camp.Paint 查找 Standard 得到 null，改为引用 Resources/CampPaint.mat 模板。隐藏窗口黑帧弃用，隔离窗口重录，[视频及五个关键帧](Tests/Evidence/A2/README.md) 已回读。构建与 Player 退出 0，CheckCamp.cmd 25/25 退出 0。电脑日志 Logs/HudStudy/visible.log、Logs/CampCheck-18453-19445.log。未测真机触控。当时发现 T9 贴边，现已按第 18 题更新。
 
 ## 2026-12-27 电脑端 · Aman 本地检查完成
 
-d91f1f9 基线，Blender 5.3.1 后台 Python 分别导入 GLB/FBX，均 993,876 三角面、539,624 顶点、1 材质、无骨骼。静态指缝与双腿可分，未验证动作。GLB 退化面更少，建议作高模参考。Ground01、Hut02、T7v2 比例图与报告见 [手机端可读图文版](ArtReferences/AmanReview/README.md)。按用户要求共享 13 张渲染图与报告。模型授权待核，原件、贴图和日志留在电脑。未动 Unity 业务代码。主线下一步仍按 TODO 补 A2 带 HUD 短片，人物支线待评比例再决定是否重拓扑。
+d91f1f9 基线，Blender 5.3.1 后台 Python 分别导入 GLB/FBX，均 993,876 三角面、539,624 顶点、1 材质、无骨骼。静态指缝与双腿可分，未验证动作。GLB 退化面更少，建议作高模参考。Ground01、Hut02、T7v2 比例图与报告见 [手机端可读图文版](ArtReferences/AmanReview/README.md)。按用户要求共享 13 张渲染图与报告。模型授权待核，原件、贴图和日志留在电脑。未动 Unity 业务代码。人物支线待评比例再决定是否重拓扑。
 
 ## 2026-12-27 电脑端接管 · A2 自动回归通过
 

@@ -127,7 +127,8 @@ public sealed class Camp : MonoBehaviour
             if (selected < 0) return Rect.zero;
             var p = view.WorldToScreenPoint(trees[selected].position + Vector3.up*1.7f);
             float s = Mathf.Clamp(Screen.height*.1f,48,112);
-            return new Rect(p.x-s/2, Mathf.Max(0,Screen.height-p.y-s),s,s);
+            // Keep the bottom center on the tree. The viewport clips any overflow.
+            return new Rect(p.x-s/2, Screen.height-p.y-s, s, s);
         }
     }
 

@@ -60,6 +60,12 @@ public sealed class CampInput : MonoBehaviour
 
     void Pointer(Vector2 point, bool down, bool up)
     {
+        // A release outside the game window cannot confirm a clipped action.
+        if ((down || up) && !new Rect(0, 0, Screen.width, Screen.height).Contains(point))
+        {
+            tracking = false;
+            return;
+        }
         if (down)
         {
             tracking = true;

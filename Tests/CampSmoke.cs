@@ -50,6 +50,24 @@ static class CampSmoke
                     Tap(new Vector2(Screen.width-40,Screen.height-30));
                 }
                 Check(Vector2.Distance(p,Pick("T7"))<1 && c.Wood==0,"return");
+                var pivot = cam.transform.parent;
+                var home = pivot.position;
+                var zoom = cam.orthographicSize;
+                c.Select(Pick("T9"));
+                cam.orthographicSize = 3;
+                var anchor = cam.WorldToScreenPoint(c.PickPoint("T9") + Vector3.up * .75f);
+                var outside = c.Axe;
+                Check(outside.yMax < 0 && Mathf.Abs(outside.yMax - (Screen.height-anchor.y)) < .1f, "axe outside");
+                Tap(new Vector2(outside.center.x, Screen.height-outside.center.y));
+                Check(c.Axe == outside && c.TargetOf(0)==null && c.TargetOf(1)==null, "outside tap ignored");
+                float half = outside.height / 2;
+                pivot.position += pivot.forward * ((half-outside.yMax)*6*Mathf.Sqrt(2)/Screen.height);
+                Check(Mathf.Abs(c.Axe.yMin+half)<.1f && Mathf.Abs(c.Axe.yMax-half)<.1f, "axe half clipped");
+                pivot.position += pivot.forward * (outside.height*6*Mathf.Sqrt(2)/Screen.height);
+                Check(c.Axe.yMin>0 && c.Axe.width==outside.width && c.Wood==0, "axe returns");
+                pivot.position = home;
+                cam.orthographicSize = zoom;
+                Tap(Pick("T7"));
                 var a=c.Axe.center;
                 Tap(new Vector2(a.x,Screen.height-a.y));
                 c.Confirm();
