@@ -21,3 +21,4 @@
 - [T7 分色样件与四向图](ArtReferences/T7Study/README.md) 已用 Blender 4.3.2 生成，FBX 回读 6436 三角面。手机端待评审，未入 Assets、未测 Unity。电脑端仍先复核 A2。
 - 手机端已确认首版 A。电脑端先跑原 A2 四向基线，再单独关闭玩家旋转入口，保留编辑器诊断。调整输入与测试后按 SLICE.md 验收固定镜头。当前 Unity 仍可旋转。
 - 手机端 [第二版样树](ArtReferences/T7v2/README.md) 完成 Blender 固定角度对照，4704 三角面，共享图集。未进入 Unity，仍待电脑端 A2 验证和后续试摆。
+- 手机端 [T7 第二版和第三版对照](ArtReferences/T7v3/README.md) 已渲染，待用户评审。电脑端 A2 验证顺序不变，无 Unity 工程改动。
