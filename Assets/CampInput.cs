@@ -54,6 +54,10 @@ public sealed class CampInput : MonoBehaviour
         Pointer(Input.mousePosition,Input.GetMouseButtonDown(0),Input.GetMouseButtonUp(0));
     }
 
+#if UNITY_EDITOR
+    public void SimulatePointer(Vector2 point, bool down, bool up) => Pointer(point, down, up);
+#endif
+
     void Pointer(Vector2 point, bool down, bool up)
     {
         if (down)

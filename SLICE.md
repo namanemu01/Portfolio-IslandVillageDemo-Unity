@@ -25,7 +25,7 @@
 
 ## 2. 先把镜头和尺寸放到同一张图上
 
-依据 [Camp.Start 与 Tree](Assets/Camp.cs) 和 [CampInput.Zoom](Assets/CampInput.cs)。现有相机正交、俯角 45°、默认 Size 5、缩放范围 3–7。以下只是三个取样点。多级缩放是否作为正式目标仍待用户决定。
+依据 [Camp.Start 与 Tree](Assets/Camp.cs) 和 [CampInput.Zoom](Assets/CampInput.cs)。现有相机正交、俯角 45°、默认 Size 5、缩放范围 3–7。以下只是三个取样点。已确认 D，默认中景。验证缩放时模型和特效变化是否平顺，选中目标是否保持一致。
 
 | Size | 16:9 地表可见宽 × 深，按 1 单位一格 | 当前胶囊高度占屏高约 | 看什么 |
 |---|---|---|---|

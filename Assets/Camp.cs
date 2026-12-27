@@ -14,6 +14,31 @@ public sealed class Camp : MonoBehaviour
     string notice;
     float until;
 
+    static readonly string[] ResourceIds = { "T7", "T8", "T9" };
+    readonly Vector3[] localPickPoints = new Vector3[ResourceIds.Length];
+
+    public int Wood => wood;
+    public string LastNotice => notice;
+    public string TargetOf(int worker) => jobs[worker] < 0 ? null : ResourceIds[jobs[worker]];
+
+    public bool IsResourceActive(string id)
+    {
+        int index = System.Array.IndexOf(ResourceIds, id);
+        return index >= 0 && trees[index] && trees[index].gameObject.activeInHierarchy;
+    }
+
+    public Vector3 PickPoint(string id)
+    {
+        if (!IsResourceActive(id))
+            throw new System.ArgumentException("Missing or inactive resource: " + id);
+        int index = System.Array.IndexOf(ResourceIds, id);
+        return trees[index].TransformPoint(localPickPoints[index]);
+    }
+
+#if UNITY_EDITOR
+    public void SetBlockedForTest(Vector2Int cell, bool blocked) => grid.SetBlocked(cell, blocked);
+#endif
+
     void Notify(string message)
     {
         notice = message;
@@ -77,10 +102,12 @@ public sealed class Camp : MonoBehaviour
 
     void Tree(int index, int x, int z)
     {
-        var trunk = Shape("T"+(7+index), PrimitiveType.Cylinder, new Vector3(x,.6f,z),
+        var trunk = Shape(ResourceIds[index], PrimitiveType.Cylinder, new Vector3(x,.6f,z),
             new Vector3(.4f,.6f,.4f), bark);
         var crown = Shape("Crown", PrimitiveType.Sphere, new Vector3(x,1.55f,z), Vector3.one*1.45f, leaf);
         crown.SetParent(trunk,true);
+        // Keep the pick position relative to the root, independent of visual child names.
+        localPickPoints[index] = trunk.InverseTransformPoint(crown.position);
         trees[index] = trunk;
         grid.SetBlocked(new Vector2Int(x,z), true);
     }
@@ -174,7 +201,7 @@ public sealed class Camp : MonoBehaviour
     void OnGUI()
     {
         GUI.Box(new Rect(8,8,285,30), $"Wood {wood}    T7 {cuts[0]}/5    T8 {cuts[1]}/5    T9 {cuts[2]}/5");
-        string Status(int id) => jobs[id] < 0 ? "Idle" : "T" + (7 + jobs[id]);
+        string Status(int id) => TargetOf(id) ?? "Idle";
         GUI.Box(new Rect(8,40,200,28), $"Yellow: {Status(0)}     Blue: {Status(1)}");
         if (Time.time < until) GUI.Box(new Rect(8,72,340,30), notice);
         if (selected < 0) return;
