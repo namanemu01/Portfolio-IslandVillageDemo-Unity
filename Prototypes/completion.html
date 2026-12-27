@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>边星营地 · 木屋完工</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102f2c;color:#fff5d5;font:16px system-ui}main{max-width:950px;margin:auto}header,footer{display:flex;align-items:center;justify-content:space-between;padding:16px;gap:10px}small{color:#acd7bd}section{position:relative;overflow:hidden}img{display:block;width:100%}
+button{color:inherit;background:#27534b;border:1px solid #82ac8d;border-radius:24px;padding:10px 16px;font:inherit;cursor:pointer}
+#hut{position:absolute;left:13%;top:6%;width:24%;height:36%;background:transparent;border:none}
+#hut.pending{background:radial-gradient(ellipse,#ffd45122 40%,#ffcb5480 68%,transparent 72%);box-shadow:0 0 22px #ffcb54,inset 0 0 20px gold;border-radius:50%}
+.pending:after{content:'✓';position:absolute;top:0;left:45%;color:white;background:#21884a;border:3px solid ivory;font:bold 23px/32px system-ui;width:32px;border-radius:50% 50% 50% 8%;box-shadow:0 3px 7px #0006}
+#beds{border-radius:20px;background:#27534b;padding:7px 14px}i{position:absolute;left:25%;top:25%;color:#fff397;pointer-events:none;text-shadow:0 1px 4px #502c01;font:bold 20px system-ui}p{margin:0;font-size:14px}footer button{flex-shrink:0;font-size:14px}
+</style>
+<main><header><div><small>边星营地　/　交互练习</small><br>离线归来</div><span id="beds">床位　3</span></header>
+<section><img src="../ArtReferences/camp.png" alt="海边营地"><button id="hut" aria-label="查看左上角木屋"></button></section>
+<footer><p id="hint"></p><button id="reset">重新体验</button></footer><small id="warning"></small></main>
+<script>
+const hut=document.querySelector('#hut'), hint=document.querySelector('#hint'), key='camp.demo.hut1.seen';
+function show(seen){
+ hut.classList.toggle('pending',!seen);
+ hint.textContent=seen?'已查看 · 床位已在完工时计入':'点左上角带绿色对勾的木屋';
+}
+function save(seen){
+ show(seen);
+ try{localStorage.setItem(key,String(seen))}catch{document.querySelector('#warning').textContent='浏览器未允许保存，刷新会重置'}
+}
+try{show(localStorage.getItem(key)==='true')}catch{save(false)}
+document.querySelector('#reset').onclick=()=>save(false);
+hut.onclick=()=>{
+ if(!hut.classList.contains('pending'))return;
+ save(true);
+ document.querySelector('#beds').animate([{background:'#bc8224'},{background:'#27534b'}],1100);
+ for(let n=0;n<=14;n++){
+  const el=document.createElement('i');el.textContent=n?'✦':'床位 +1';hut.parentNode.append(el);
+  const x=n?Math.cos(n*2.4)*68:0,y=n?Math.sin(n*2.4)*43:-42;
+  el.animate([{transform:'translate(-50%,0)'},{transform:'translate(calc(-50% + '+x+'px),'+y+'px)',opacity:0}],n?850:1550).onfinish=()=>el.remove();
+ }
+ if(window.AudioContext){
+ const ctx=new AudioContext(),tone=ctx.createOscillator(),vol=ctx.createGain();
+ tone.frequency.value=880;vol.gain.value=.09;vol.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.38);
+ tone.connect(vol).connect(ctx.destination);tone.onended=()=>ctx.close();tone.start();tone.stop(ctx.currentTime+.4)
+ }
+};
+</script></html>

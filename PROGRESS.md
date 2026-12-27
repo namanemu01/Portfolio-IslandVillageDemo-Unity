@@ -1,6 +1,6 @@
-# 制作进度 · 2026-12-26
+# 制作进度 · 两端共用
 
-**当前阶段**　预制作。A1/A2 灰盒有编辑器回归记录。下一次综合目标是 [第一间木屋](SLICE.md)。本轮在 work 分支，起点与远端 main 均为 5c43749，A2 游戏代码基线为 5045c41。接续时比较 git rev-parse HEAD 与 git ls-remote origin refs/heads/main。
+**当前阶段**　预制作实操。共同目标是 [第一间木屋](SLICE.md)。优先复核 A2，再按 [执行清单](TODO.md) 启动 A3.1。
 
 ## 证据和边界
 
@@ -9,11 +9,9 @@
 - Tests/run_smoke.py 仅有模拟编辑器测试记录，真实 Unity 验证待做。当前云端无编辑器。本轮整理 [制作流程](PRODUCTION.md)、图 A 特征和验收计划，检查文档链接、镜头几何和样板收支，未改游戏代码。尚无持久化、正式样板或双平台实测结果。
 - [GDD](PROJECT.md) 为现有设计依据。图 A 的文字分析见 [ART.md](ART.md)，附件未入库。视距已选 D，具体缩放界限待测。
 
-## 下一次工作
+## 两端交接 · 手机端交出，电脑端接手 A2
 
-1. 电脑端按 [执行清单首项](TODO.md) 在隔离副本跑 `python Tests/run_smoke.py` 或 [原始命令](README.md)。记录基线日志及镜头对照，拆开测试对物体命名和私有字段的依赖。原场景 T9 第五次后应共 21 木材，终项 PASS fifth cut。
-2. 手机端可看同机位三张对照和近景操作，评估近中远景下的可读性。尚无截图时只做准备，不虚构实测或重复追问。A0 分平台导出与真机风险同步跟进。
-3. 沿用 C 模式。学习停在 CampGrid.Route 与树的配置、实例、表现区别，尚未确认掌握。下一课用第四次和第五次解释结算重放。
-
-新对话启动语：请按 AGENTS.md 和 project-handoff 核对仓库，沿用 C 模式，从 TODO 当前优先项继续。按 PRODUCTION.md 验收，区分历史结果、本次实测和未测项。
-- A2 测试已改用 Wood、TargetOf、PickPoint 等查询。测试临时改名后仍经 Pointer 和射线选树。新增 CampViews 编辑器菜单与 Unity 内置 imageconversion 模块。下一步在电脑对照 7faa9b2 和新版回归，执行 README 构图拍摄。云端找不到 Unity，只有语法检查，尚未得到新日志和截图。
+- 手机端已完成。对照 7faa9b2 与 7abdada 的改动范围，静态核对 Camp.Harvest 与 Tests/CampSmoke.cs。前两棵合计 6，T9 断路释放任务后仍为 6，重新派工四次共 18，第五次共 21 并清树。以上是预期，当前脚本未单独断言 18。运行 python3 Tests/run_smoke.py 退出码 2，缺少 Unity 6000.3.28f1，未进入编辑器。
+- 电脑端待做。按 README 在隔离副本对照 7faa9b2 与当前工程（Unity 代码基线 7abdada）。测试已改用只读查询，勿重复改造。记录版本、场景、退出码、日志及 PASS fifth cut，执行 CampViews 四向三视距取样。基线失败先定位。未验证前保留 TODO 未勾选项。
+- 手机端下一步。准备 A3.1 结算测试案例，等电脑端截图到位再审视距。暂不并行修改 Assets 和 Tests。两端都从这里接续，不重开策划问卷。
+- 第 17 题已结束。树型、比例、伐木与木屋表现见 ART.md，尚未制成正式模型。Prototypes/completion.html 单栋小样有 Chromium 模拟触控记录，未验证真机、Unity 和多栋存档。两张概念图在 ArtReferences。
