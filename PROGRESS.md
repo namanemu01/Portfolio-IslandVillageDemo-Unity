@@ -1,5 +1,11 @@
 # 制作进度 · 两端共用
 
+## 2026-12-28 电脑端 · A3.1 已通过
+
+- 基线 b30d605。Camp 已调用 Island.Domain 的 HarvestRules，树和任务号都匹配才发奖。双人并发、断路释放、旧任务重放、第四次保留、第五次清除与内存 JSON 往返通过。见 ARCHITECTURE.md。
+- Unity 6000.3.28f1，CheckCamp.cmd、python Tests/run_smoke.py 均退出 0，34 项顺序一致（首项覆盖 31 行与并发，后 33 项为场景回归）。本机 Logs/CampCheck-20291-24809.log、Logs/CampSmoke-cn2dst8j.log。参考模型另跑 31 行通过。Windows 录像为前一阶段固定镜头，未重录 A3.1。未测真机，未实现退出读盘与离线恢复。
+- 电脑端下一步 A3.2，先改配置验证奖励可变且无需改输入，再接稳定 ID 与时钟。手机端可评审 Aman 或准备时间测试，无需重复确认镜头。
+
 ## 2026-12-28 电脑端 · 固定镜头通过
 
 1a3cec6 加固定镜头。Unity 6000.3.28f1 CheckCamp.cmd 33/33，Logs/CampCheck-19680-13705.log。隔离 Windows 模拟输入，构建和程序退出 0，[录像](Tests/Evidence/A2/README.md) 全程未旋转。编辑器保留四向诊断，未测真机。下一步 A3.1。

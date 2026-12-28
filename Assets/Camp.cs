@@ -1,3 +1,4 @@
+using Island.Domain.Gathering;
 using UnityEngine;
 using System.Collections;
 
@@ -6,8 +7,8 @@ public sealed class Camp : MonoBehaviour
     Camera view;
     Transform pivot;
     readonly Transform[] trees = new Transform[3];
-    readonly int[] cuts = new int[3];
-    int selected = -1, wood;
+    readonly HarvestRules harvest = new HarvestRules(ResourceIds.Length);
+    int selected = -1;
     readonly CampGrid grid = new CampGrid();
     readonly Transform[] workers = new Transform[2];
     readonly int[] jobs = { -1, -1 };
@@ -17,7 +18,7 @@ public sealed class Camp : MonoBehaviour
     static readonly string[] ResourceIds = { "T7", "T8", "T9" };
     readonly Vector3[] localPickPoints = new Vector3[ResourceIds.Length];
 
-    public int Wood => wood;
+    public int Wood => harvest.Wood;
     public string LastNotice => notice;
     public string TargetOf(int worker) => jobs[worker] < 0 ? null : ResourceIds[jobs[worker]];
 
@@ -139,8 +140,8 @@ public sealed class Camp : MonoBehaviour
     {
         int target = selected;
         selected = -1;
-        if (target < 0 || cuts[target] >= 5) return;
-        if (System.Array.IndexOf(jobs, target) >= 0)
+        if (target < 0 || !harvest.Occupied(target)) return;
+        if (harvest.Active(target) != 0)
         {
             Notify("Already assigned");
             return;
@@ -161,12 +162,14 @@ public sealed class Camp : MonoBehaviour
                 ? "Both busy. Try again later or house more tourists." : "No path");
             return;
         }
+        long job = harvest.Begin(target);
+        if (job == 0) return;
         until = 0;
         jobs[best] = target;
-        StartCoroutine(Harvest(best, target));
+        StartCoroutine(Harvest(best, target, job));
     }
 
-    IEnumerator Harvest(int id, int target)
+    IEnumerator Harvest(int id, int target, long job)
     {
         var worker = workers[id];
         var tree = Cell(trees[target]);
@@ -176,6 +179,7 @@ public sealed class Camp : MonoBehaviour
             var path = grid.Route(Cell(worker), tree);
             if (path == null)
             {
+                if (!harvest.Cancel(target, job)) yield break;
                 jobs[id] = -1;
                 Notify("Route blocked. Job cancelled.");
                 yield break;
@@ -189,8 +193,8 @@ public sealed class Camp : MonoBehaviour
             }
         }
         yield return new WaitForSeconds(2);
-        wood += 3;
-        if (++cuts[target] == 5)
+        if (!harvest.Finish(target, job)) yield break;
+        if (!harvest.Occupied(target))
         {
             trees[target].gameObject.SetActive(false);
             grid.SetBlocked(tree, false);
@@ -201,7 +205,7 @@ public sealed class Camp : MonoBehaviour
 
     void OnGUI()
     {
-        GUI.Box(new Rect(8,8,285,30), $"Wood {wood}    T7 {cuts[0]}/5    T8 {cuts[1]}/5    T9 {cuts[2]}/5");
+        GUI.Box(new Rect(8,8,285,30), $"Wood {Wood}    T7 {harvest.Cuts(0)}/{HarvestRules.MaxCuts}    T8 {harvest.Cuts(1)}/{HarvestRules.MaxCuts}    T9 {harvest.Cuts(2)}/{HarvestRules.MaxCuts}");
         string Status(int id) => TargetOf(id) ?? "Idle";
         GUI.Box(new Rect(8,40,200,28), $"Yellow: {Status(0)}     Blue: {Status(1)}");
         if (Time.time < until) GUI.Box(new Rect(8,72,340,30), notice);

@@ -27,12 +27,14 @@ for %%D in (Assets Packages ProjectSettings) do (
     if errorlevel 8 goto failed
 )
 copy /Y "Tests\CampSmoke.cs" "%COPYDIR%\Assets\Editor\CampSmoke.cs" >nul || goto failed
+copy /Y "Tests\HarvestCases.cs" "%COPYDIR%\Assets\Editor\HarvestCases.cs" >nul || goto failed
+copy /Y "Prototypes\harvest.csv" "%COPYDIR%\harvest.csv" >nul || goto failed
 echo Running Unity in the background. Please wait for the final result.
 powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $q=[char]34; $a='-batchmode -force-d3d11 -projectPath '+$q+$env:COPYDIR+$q+' -executeMethod CampSmoke.Run -logFile '+$q+$env:REPORT+$q; $p=Start-Process -FilePath $env:UNITY -ArgumentList $a -WindowStyle Hidden -PassThru; if(!$p.WaitForExit(1200000)){throw 'Timeout. Check the Unity process before retrying.'}; if($p.ExitCode -ne 0){throw ('Unity exit '+$p.ExitCode)}"
 if errorlevel 1 goto failed
-powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $log=Get-Content -LiteralPath $env:REPORT -Raw; if($log -notmatch '6000\.3\.28f1'){throw 'Check Unity version'}; $actual=@([regex]::Matches($log,'(?m)^PASS ([^\r\n]+)') | ForEach-Object {$_.Groups[1].Value.Trim()}); $expected=@('T7 hit','stable pick after rename','drag','fixed pan','no turn hotspot','fixed far zoom','rotate 0','rotate 1','rotate 2','rotate 3','return','fixed near zoom','axe outside','outside tap ignored','axe half clipped','axe returns','nearest and exclusive','busy','rock detour','no queue','dispatch','cancel'); for($j=0;$j -lt 5;$j++){$expected+=@('tree stays until fifth cut','retry')}; $expected+='fifth cut'; for($i=0;$i -lt $expected.Count;$i++){if($actual[$i] -ne $expected[$i]){throw ('Check log at '+$expected[$i])}}; if($actual.Count -ne $expected.Count){throw 'Unexpected extra checkpoints'}"
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $log=Get-Content -LiteralPath $env:REPORT -Raw; if($log -notmatch '6000\.3\.28f1'){throw 'Check Unity version'}; $actual=@([regex]::Matches($log,'(?m)^PASS ([^\r\n]+)') | ForEach-Object {$_.Groups[1].Value.Trim()}); $expected=@('harvest 31 rows and concurrent jobs','T7 hit','stable pick after rename','drag','fixed pan','no turn hotspot','fixed far zoom','rotate 0','rotate 1','rotate 2','rotate 3','return','fixed near zoom','axe outside','outside tap ignored','axe half clipped','axe returns','nearest and exclusive','busy','rock detour','no queue','dispatch','cancel'); for($j=0;$j -lt 5;$j++){$expected+=@('tree stays until fifth cut','retry')}; $expected+='fifth cut'; for($i=0;$i -lt $expected.Count;$i++){if($actual[$i] -ne $expected[$i]){throw ('Check log at '+$expected[$i])}}; if($actual.Count -ne $expected.Count){throw 'Unexpected extra checkpoints'}"
 if errorlevel 1 goto failed
-echo PASS - A2 camp - 33 checkpoints
+echo PASS - A2 camp - 34 checkpoints
 set "RESULT=0"
 goto done
 :failed

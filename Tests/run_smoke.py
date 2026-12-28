@@ -26,6 +26,8 @@ def main():
         for folder in ("Assets", "Packages", "ProjectSettings"):
             shutil.copytree(ROOT / folder, project / folder)
         shutil.copy2(ROOT / "Tests/CampSmoke.cs", project / "Assets/Editor/CampSmoke.cs")
+        shutil.copy2(ROOT / "Tests/HarvestCases.cs", project / "Assets/Editor/HarvestCases.cs")
+        shutil.copy2(ROOT / "Prototypes/harvest.csv", project / "harvest.csv")
         graphics = ["-force-d3d11"] if os.name == "nt" else []
         try:
             result = subprocess.run([str(editor), "-batchmode", *graphics, "-projectPath", str(project),
@@ -33,8 +35,11 @@ def main():
                                     timeout=1200, check=False)
         except subprocess.TimeoutExpired:
             raise SystemExit("FAIL: Unity timeout after 20 minutes")
-        if result.returncode or not log.exists() or "PASS fifth cut" not in log.read_text(encoding="utf-8", errors="replace"):
-            raise SystemExit(f"FAIL: exit={result.returncode}, check log for PASS fifth cut")
+        lines = log.read_text(encoding="utf-8", errors="replace").splitlines() if log.exists() else []
+        checks = [line.strip() for line in lines if line.startswith("PASS ")]
+        if (result.returncode or len(checks) != 34 or
+                checks[0] != "PASS harvest 31 rows and concurrent jobs" or checks[-1] != "PASS fifth cut"):
+            raise SystemExit(f"FAIL: exit={result.returncode}, check log for harvest and camp checks")
         print("PASS: camp regression")
 
 
