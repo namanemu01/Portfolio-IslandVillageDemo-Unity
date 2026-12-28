@@ -43,18 +43,28 @@ static class CampSmoke
                 Press(p-Vector2.right*45,true,false);
                 Press(p,false,true);
                 Check(c.Axe.width==0,"drag");
-                cam.transform.parent.position=Vector3.zero;
+                var pivot = cam.transform.parent;
+                var facing = pivot.rotation;
+                Check(pivot.position.sqrMagnitude > 0 && facing == Quaternion.identity, "fixed pan");
+                pivot.position = Vector3.zero;
+                Tap(new Vector2(Screen.width-40,Screen.height-30));
+                Check(pivot.rotation == facing && c.TargetOf(0)==null && c.TargetOf(1)==null, "no turn hotspot");
+                var zoom = cam.orthographicSize;
+                input.SimulateZoom(-10);
+                Check(cam.orthographicSize == 7 && pivot.rotation == facing, "fixed far zoom");
+                input.SimulateZoom(7-zoom);
+                // Diagnostic angles are driven by this test only.
+
                 for(int i=0;i<4;i++) {
                     Tap(Pick("T7"));
                     Check(c.Axe.width>0 && Mathf.Abs(c.Axe.center.x-Pick("T7").x)<1,"rotate "+i);
-                    Tap(new Vector2(Screen.width-40,Screen.height-30));
+                    pivot.Rotate(0,90,0);
                 }
                 Check(Vector2.Distance(p,Pick("T7"))<1 && c.Wood==0,"return");
-                var pivot = cam.transform.parent;
                 var home = pivot.position;
-                var zoom = cam.orthographicSize;
                 c.Select(Pick("T9"));
-                cam.orthographicSize = 3;
+                input.SimulateZoom(10);
+                Check(cam.orthographicSize == 3 && Quaternion.Angle(pivot.rotation,facing)<.1f, "fixed near zoom");
                 var anchor = cam.WorldToScreenPoint(c.PickPoint("T9") + Vector3.up * .75f);
                 var outside = c.Axe;
                 Check(outside.yMax < 0 && Mathf.Abs(outside.yMax - (Screen.height-anchor.y)) < .1f, "axe outside");

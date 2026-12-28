@@ -16,15 +16,15 @@ git diff --stat HEAD origin/main
 
 Windows 两个回归入口使用 -force-d3d11 避开本机 D3D12 初始化故障，仅影响测试进程。非默认安装路径可设置当前终端的 UNITY_EDITOR 指向 Unity.exe，再运行 .\CheckCamp.cmd。历史对照只替换启动器，保留对应版本的游戏和 CampSmoke.cs。
 
-**Windows 双击验证当前 A2**　先登录 Unity Hub，确认已安装并激活 6000.3.28f1。在已同步的 Git 工程根目录双击 CheckCamp.cmd。无需 Python。若提示路径，粘贴对应 Editor 目录下 Unity.exe 的完整路径。脚本使用 Windows PowerShell 和 robocopy，在新建的临时副本运行，最多等 20 分钟。看到 PASS - A2 camp - 29 checkpoints 才算本轮通过。失败保留窗口截图和 Logs 下对应的 CampCheck 日志。临时副本路径显示在窗口，Unity 退出后可按路径清理本次副本。该入口仅适用于当前四向 A2，历史版仍按下文原始命令验证。
+**Windows 双击验证当前 A2**　先登录 Unity Hub，确认已安装并激活 6000.3.28f1。在已同步的 Git 工程根目录双击 CheckCamp.cmd。无需 Python。若提示路径，粘贴对应 Editor 目录下 Unity.exe 的完整路径。脚本使用 Windows PowerShell 和 robocopy，在新建的临时副本运行，最多等 20 分钟。看到 PASS - A2 camp - 33 checkpoints 才算本轮通过。失败保留窗口截图和 Logs 下对应的 CampCheck 日志。临时副本路径显示在窗口，Unity 退出后可按路径清理本次副本。该入口仅适用于当前固定镜头 A2，历史版仍按下文原始命令验证。
 **制作导航**　[从立项到发行](PRODUCTION.md) · [当前任务](TODO.md) · [第一间木屋验收单](SLICE.md)
 
 以下是现有 A2 灰盒的运行方法。
 
 1. Unity Hub → Add project from disk，选择包含 Assets、Packages、ProjectSettings 的仓库根目录。使用 Unity 6.3 LTS 6000.3.28f1。首次导入会生成其余默认设置。灰盒暂用内置渲染管线、Standard 和旧版 Input Manager，若修改过 Active Input Handling，选 Both 或 Input Manager 并重启。
 2. 编译结束后选 Island → Open Camp。首次生成 Assets/A1_Camp.unity，再次使用会打开已有场景。编辑状态只有入口对象。Game 窗口选 16:9，按 Play 生成营地。
-3. 拖动画面，滚轮或双指缩放，右上角转 90°。点树冠再点斧头。右上 T7、右下 T8、左上 T9。黄蓝两人从草席出发，到树旁工作 2 秒后加 3 木材。第五次树消失。退出 Play 重置。
-4. 快速依次派 T7、T8、T9。两人忙时应提示 Both busy，等两人完成后只有 6 木材。重新派 T9 才变 9。试拖过树、重复派同一棵树、旋转四次，检查无误派。
+3. 拖动画面，滚轮或双指缩放，镜头朝向固定。点树冠再点斧头。右上 T7、右下 T8、左上 T9。黄蓝两人从草席出发，到树旁工作 2 秒后加 3 木材。第五次树消失。退出 Play 重置。
+4. 快速依次派 T7、T8、T9。两人忙时应提示 Both busy，等两人完成后只有 6 木材。重新派 T9 才变 9。试拖过树、重复派同一棵树、点击右上角原旋转按钮位置，检查无误派。
 
 自动回归仅在干净的临时工程副本中运行。复制 Tests/CampSmoke.cs 到副本 Assets/Editor，执行 Unity.exe -batchmode -projectPath "<副本绝对路径>" -executeMethod CampSmoke.Run -logFile "<日志绝对路径>"。脚本自动进入 Play 并退出编辑器，检查退出码 0 和 PASS fifth cut。不要加 -quit。
 

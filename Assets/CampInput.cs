@@ -7,7 +7,7 @@ public sealed class CampInput : MonoBehaviour
     Transform pivot;
     Vector2 start, previous;
     bool tracking, dragged;
-    int pressed;
+    bool pressedAxe;
 
     public void Init(Camp owner, Camera cameraView, Transform root)
     {
@@ -16,16 +16,8 @@ public sealed class CampInput : MonoBehaviour
         pivot = root;
     }
 
-    Rect Turn => new Rect(Screen.width-78,10,68,52);
-    void OnGUI() => GUI.Box(Turn,"90°");
-
-    int Target(Vector2 point)
-    {
-        var gui = new Vector2(point.x, Screen.height-point.y);
-        if (Turn.Contains(gui)) return 1;
-        if (camp.Axe.Contains(gui)) return 2;
-        return 0;
-    }
+    bool HitsAxe(Vector2 point) =>
+        camp.Axe.Contains(new Vector2(point.x, Screen.height - point.y));
 
     void Zoom(float change)
     {
@@ -55,6 +47,7 @@ public sealed class CampInput : MonoBehaviour
     }
 
 #if UNITY_EDITOR
+    public void SimulateZoom(float change) => Zoom(change);
     public void SimulatePointer(Vector2 point, bool down, bool up) => Pointer(point, down, up);
 #endif
 
@@ -71,11 +64,11 @@ public sealed class CampInput : MonoBehaviour
             tracking = true;
             dragged = false;
             start = previous = point;
-            pressed = Target(point);
+            pressedAxe = HitsAxe(point);
         }
         if (!tracking) return;
         dragged |= (point-start).magnitude > Mathf.Max(6,Screen.height*.012f);
-        if (dragged && pressed == 0)
+        if (dragged && !pressedAxe)
         {
             Vector2 delta = (previous-point)*(2*view.orthographicSize/Screen.height);
             pivot.position = Vector3.ClampMagnitude(pivot.position +
@@ -84,9 +77,8 @@ public sealed class CampInput : MonoBehaviour
         previous = point;
         if (!up) return;
         tracking = false;
-        if (dragged || pressed != Target(point)) return;
-        if (pressed == 1) pivot.Rotate(0,90,0);
-        else if (pressed == 2) camp.Confirm();
+        if (dragged || pressedAxe != HitsAxe(point)) return;
+        if (pressedAxe) camp.Confirm();
         else camp.Select(point);
     }
 }
