@@ -1,8 +1,7 @@
 using Island.Domain.Gathering;
 using UnityEngine;
-using System.Collections;
 
-public sealed class Camp : MonoBehaviour
+public sealed partial class Camp : MonoBehaviour
 {
     Camera view;
     Transform pivot;
@@ -111,6 +110,8 @@ public sealed class Camp : MonoBehaviour
         grid.SetBlocked(Vector2Int.zero, true);
         grid.SetBlocked(Vector2Int.one, true);
         for (int i = 0; i < map.nodes.Length; i++) Tree(i, map.nodes[i].x, map.nodes[i].z);
+        OpenCamp(map);
+        if (!ready) return;
         gameObject.AddComponent<CampInput>().Init(this, view, pivot);
     }
 
@@ -151,6 +152,7 @@ public sealed class Camp : MonoBehaviour
 
     public void Confirm()
     {
+        if (!ready || dirty) return;
         int target = selected;
         selected = -1;
         if (target < 0) return;
@@ -182,52 +184,18 @@ public sealed class Camp : MonoBehaviour
         long job = harvest.Begin(key, workerIds[best], distance * StepMs);
         if (job == 0) return;
         until = 0;
-        StartCoroutine(Harvest(best, target, job, bestRoute));
-    }
-
-    IEnumerator Harvest(int id, int target, long job, System.Collections.Generic.List<Vector2Int> path)
-    {
-        var worker = workers[id];
-        var tree = Cell(trees[target]);
-        string key = resourceIds[target];
-        // Anchor each step to the planned timeline so late frames do not restart work.
-        while (path.Count > 0)
+        if (distance > 0)
         {
-            var point = new Vector3(path[0].x, .6f, path[0].y);
-            var start = worker.position;
-            long arrival = harvest.Read(key).arrivalMs;
-            long stepStart = arrival - path.Count * StepMs;
-            while (NowMs() < stepStart + StepMs)
-            {
-                worker.position = Vector3.Lerp(start, point, (NowMs() - stepStart) / (float)StepMs);
-                yield return null;
-            }
-            worker.position = point;
-            var remaining = grid.Route(path[0], tree);
-            if (remaining == null)
-            {
-                if (harvest.Cancel(key, job)) Notify("Route blocked. Job cancelled.");
-                yield break;
-            }
-            long revised = stepStart + (remaining.Count + 1) * StepMs;
-            path = remaining;
-            if (revised != arrival && !harvest.Reroute(key, job, revised)) yield break;
+            residents[best].next = bestRoute[0];
+            residents[best].nextStepMs = harvest.Read(key).arrivalMs - (distance-1)*StepMs;
         }
-        while (!harvest.Finish(key, job))
-        {
-            if (harvest.Read(key).job != job) yield break;
-            yield return null;
-        }
-        if (!harvest.Occupied(key))
-        {
-            trees[target].gameObject.SetActive(false);
-            grid.SetBlocked(tree, false);
-            if (selected == target) selected = -1;
-        }
+        Commit();
     }
 
     void OnGUI()
     {
+        if (saveStatus != null) GUI.Box(new Rect(8,110,440,30),saveStatus);
+        if (!ready) return;
         string resources = $"Wood {Wood}";
         foreach (string key in resourceIds)
         {

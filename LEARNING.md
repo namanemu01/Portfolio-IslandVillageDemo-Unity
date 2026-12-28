@@ -94,3 +94,6 @@ Camp.Confirm 取到任务号，Camp.Harvest 等待后将它交回 HarvestRules.F
 
 ## A3.2 · 预计抵达时间
 Camp.Confirm 通过 Begin 记录预计抵达，Finish 用预计抵达加工时判断到期。例如赶路 1 秒、工作 2 秒，在第 4 秒才检查时直接结算，不能从第 4 秒再等 2 秒。可选看 Tests/HarvestCases.cs 的 now += 1500，试算新配置的 1000 毫秒路程加 500 毫秒工作。已讲解，未确认独立实践。
+
+## A3.3 双槽存档
+Camp.Confirm → Commit → CampStore.Save。下一次先写备用文件，确认能读回才把它记成最新。如果写一半断掉，Load 可以回到另一份有效记录。可选练习：派工后停 Play，等 5 秒再进两次，观察木材只增加一次。已介绍，未确认用户实践。

@@ -1,0 +1,90 @@
+using System;
+using System.IO;
+using UnityEngine;
+using Island.Domain.Gathering;
+
+static class SaveCases
+{
+    [Serializable]
+    sealed class FutureFile
+    {
+        public string payload, checksum;
+    }
+
+    static void Require(bool condition)
+    {
+        if (!condition) throw new Exception("Save invariant failed");
+    }
+
+    public static void Run()
+    {
+        var folder = Path.Combine(Application.dataPath, "../Logs", Guid.NewGuid().ToString("N"));
+        var map = JsonUtility.FromJson<HarvestMap>(Resources.Load<TextAsset>("CampTrees").text);
+        var rules = new HarvestRules(map, () => 1000L);
+        CampSnapshot Capture() => new CampSnapshot {
+            harvest = rules.Capture(), savedAtMs = 1000,
+            residents = new[] { new CampSnapshot.Resident { id="R1", cell=new Vector2Int(-2,-1) } }
+        };
+        void Validate(CampSnapshot data) => HarvestRules.Restore(map, () => 1000L, data.harvest);
+        var store = new CampStore(folder);
+        Require(store.Load(Validate) == null);
+        store.Save(Capture());
+        long job = rules.Begin("T7","R1",1000);
+        store.Save(Capture());
+        Require(new CampStore(folder).Load(Validate).revision == 2);
+        Require(new CampStore(folder+"-other").Load(Validate) == null);
+        Debug.Log("PASS independent saves and newest slot");
+
+        var a = Path.Combine(folder,"camp-0.json");
+        var b = Path.Combine(folder,"camp-1.json");
+        var bytes = File.ReadAllBytes(b);
+        using (var file = new FileStream(b,FileMode.Open,FileAccess.Write)) file.SetLength(bytes.Length/2);
+        var fallback = new CampStore(folder);
+        Require(fallback.Load(Validate).revision == 1 && fallback.Recovered);
+        fallback.Save(Capture());
+        var repaired = new CampStore(folder).Load(Validate);
+        Require(HarvestRules.Restore(map, () => 1000L, repaired.harvest).Read("T7").job == job);
+        Debug.Log("PASS interrupted write fallback");
+
+        File.WriteAllText(a,"broken");
+        File.WriteAllText(b,"incomplete");
+        var bad = new CampStore(folder);
+        try { bad.Load(Validate); throw new Exception("Expected refusal"); }
+        catch (InvalidDataException) { }
+        try { bad.Save(Capture()); throw new Exception("Expected write lock"); }
+        catch (InvalidOperationException) { }
+        Require(File.ReadAllText(a)=="broken" && File.ReadAllText(b)=="incomplete");
+        Debug.Log("PASS damaged slots preserved");
+
+        var retry = new CampStore(folder+"-retry");
+        retry.Load(Validate);
+        retry.Save(Capture());
+        string path = Path.Combine(folder+"-retry","camp-1.json");
+        using (var held = new FileStream(path,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None))
+        {
+            try { retry.Save(Capture()); throw new Exception("Expected write error"); }
+            catch (IOException) { }
+        }
+        retry.Save(Capture());
+        Require(new CampStore(folder+"-retry").Load(Validate).revision == 2);
+        Debug.Log("PASS failed write retry");
+
+        // Simulate an intact newer version alongside an older readable backup.
+        var future = Capture();
+        future.schemaVersion = CampStore.Schema + 1;
+        future.mapVersion = CampStore.MapVersion;
+        future.revision = 3;
+        var fileData = new FutureFile { payload = JsonUtility.ToJson(future) };
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+            fileData.checksum = Convert.ToBase64String(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(fileData.payload)));
+        string original = JsonUtility.ToJson(fileData);
+        File.WriteAllText(path, original);
+        var older = new CampStore(folder+"-retry");
+        try { older.Load(Validate); throw new Exception("Expected version refusal"); }
+        catch (NotSupportedException) { }
+        try { older.Save(Capture()); throw new Exception("Expected version lock"); }
+        catch (InvalidOperationException) { }
+        Require(File.ReadAllText(path)==original);
+        Debug.Log("PASS future save protected");
+    }
+}

@@ -11,6 +11,7 @@ static class CampSmoke
     }
     public static void Run() {
         HarvestCases.Run();
+        SaveCases.Run();
         EditorApplication.ExecuteMenuItem("Island/Open Camp");
         SessionState.SetBool("smoke",true);
         EditorApplication.delayCall += () => EditorApplication.EnterPlaymode();

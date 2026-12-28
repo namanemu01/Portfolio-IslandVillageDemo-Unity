@@ -14,6 +14,9 @@ public sealed class CampGrid
         else blocked.Remove(cell);
     }
 
+    public bool CanStand(Vector2Int cell) =>
+        cell.x >= -4 && cell.x <= 4 && cell.y >= -4 && cell.y <= 4 && !blocked.Contains(cell);
+
     // A zero-length path means the worker is already beside the tree.
     public List<Vector2Int> Route(Vector2Int start, Vector2Int tree)
     {
@@ -37,8 +40,7 @@ public sealed class CampGrid
             foreach (var step in Directions)
             {
                 var next = cell + step;
-                if (Mathf.Abs(next.x) > 4 || Mathf.Abs(next.y) > 4 ||
-                    blocked.Contains(next) || parent.ContainsKey(next)) continue;
+                if (!CanStand(next) || parent.ContainsKey(next)) continue;
                 parent.Add(next, cell);
                 frontier.Enqueue(next);
             }

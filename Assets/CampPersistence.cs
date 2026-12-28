@@ -1,0 +1,202 @@
+using System;
+using System.IO;
+using Island.Domain.Gathering;
+using UnityEngine;
+
+public sealed partial class Camp
+{
+    CampStore store;
+    CampSnapshot.Resident[] residents;
+    bool ready, dirty;
+    float retryAt;
+    string saveStatus;
+
+    static string SaveDirectory()
+    {
+#if UNITY_EDITOR
+        // Batch copies must never load or overwrite a developer's Play Mode profile.
+        if (Application.isBatchMode)
+            return Path.Combine(Application.dataPath, "..", "Logs", "TestProfile");
+        const string profile = "Editor";
+#else
+        const string profile = "Player";
+#endif
+        return Path.Combine(Application.persistentDataPath, "IslandVillage", profile);
+    }
+
+    static Vector3 Position(Vector2Int cell) => new Vector3(cell.x, .6f, cell.y);
+
+    void Validate(CampSnapshot data, HarvestMap map)
+    {
+        if (data.residents == null || data.residents.Length != workerIds.Length)
+            throw new InvalidDataException("Resident count mismatch");
+        var rules = HarvestRules.Restore(map, NowMs, data.harvest);
+        var cells = new CampGrid();
+        cells.SetBlocked(Vector2Int.zero, true);
+        cells.SetBlocked(Vector2Int.one, true);
+        foreach (var node in map.nodes)
+        {
+            if (rules.Occupied(node.id)) cells.SetBlocked(new Vector2Int(node.x,node.z), true);
+            var state = rules.Read(node.id);
+            if (state.job != 0 && Array.IndexOf(workerIds, state.worker) < 0)
+                throw new InvalidDataException("Unknown worker");
+        }
+        foreach (var id in workerIds)
+        {
+            int index = Array.FindIndex(data.residents, r => r.id == id);
+            if (index < 0) throw new InvalidDataException("Missing worker");
+            var r = data.residents[index];
+            if (!cells.CanStand(r.cell)) throw new InvalidDataException("Invalid worker cell");
+            string target = rules.TargetOf(id);
+            if (r.nextStepMs != 0)
+            {
+                if (target == null || !cells.CanStand(r.next) || (r.next-r.cell).sqrMagnitude != 1 ||
+                    r.nextStepMs <= 0 || r.nextStepMs > rules.Read(target).arrivalMs)
+                    throw new InvalidDataException("Invalid movement");
+            }
+            else if (target != null && (r.cell-Cell(trees[Array.IndexOf(resourceIds,target)])).sqrMagnitude != 1)
+                throw new InvalidDataException("Worker is not beside target");
+        }
+    }
+
+    void OpenCamp(HarvestMap map)
+    {
+        store = new CampStore(SaveDirectory());
+        residents = new CampSnapshot.Resident[workerIds.Length];
+        try
+        {
+            var data = store.Load(state => Validate(state,map));
+            if (data != null) harvest = HarvestRules.Restore(map, NowMs, data.harvest);
+            for (int i=0; i<workers.Length; i++)
+            {
+                string id = workerIds[i];
+                residents[i] = data == null
+                    ? new CampSnapshot.Resident { id = id, cell = Cell(workers[i]) }
+                    : Array.Find(data.residents, r => r.id == id);
+            }
+            for (int i=0; i<trees.Length; i++)
+                if (!harvest.Occupied(resourceIds[i])) ClearTree(i);
+            if (store.Recovered) saveStatus = "Recovered previous save";
+            ready = true;
+            if (data == null) Commit();
+            Advance(NowMs());
+        }
+        catch (Exception error)
+        {
+            ready = false;
+            saveStatus = "Save unavailable. Files preserved. Restart after checking saves.";
+            Debug.LogError(error);
+        }
+    }
+
+    void ClearTree(int target)
+    {
+        trees[target].gameObject.SetActive(false);
+        grid.SetBlocked(Cell(trees[target]), false);
+        if (selected == target) selected = -1;
+    }
+
+    void Commit()
+    {
+        if (!ready) return;
+        try
+        {
+            store.Save(new CampSnapshot {
+                savedAtMs = NowMs(), residents = residents, harvest = harvest.Capture()
+            });
+            if (dirty) saveStatus = null;
+            dirty = false;
+        }
+        catch (Exception error)
+        {
+            if (!dirty) Debug.LogWarning(error);
+            dirty = true;
+            retryAt = Time.unscaledTime + 3;
+            saveStatus = "Save failed. New jobs paused. Retrying...";
+        }
+    }
+
+    void OnApplicationPause(bool paused)
+    {
+        if (!ready) return;
+        if (paused) Commit();
+        else Advance(NowMs());
+    }
+
+    void OnApplicationQuit() { if (dirty) Commit(); }
+    void Update()
+    {
+        if (!ready) return;
+        Advance(NowMs());
+        if (dirty && Time.unscaledTime >= retryAt) Commit();
+    }
+
+    // Use scheduled cell crossings, not the frame time, when resuming after an interruption.
+    void Advance(long now)
+    {
+        bool changed = false;
+        while (true)
+        {
+            int next = -1;
+            long due = long.MaxValue, order = long.MaxValue;
+            for (int i=0; i<workers.Length; i++)
+            {
+                var key = TargetOf(i);
+                if (key == null) continue;
+                var task = harvest.Read(key);
+                long time = residents[i].nextStepMs;
+                if (time == 0) time = task.arrivalMs + task.workMs;
+                if (time <= now && (time < due || (time == due && task.job < order)))
+                {
+                    next = i;
+                    due = time;
+                    order = task.job;
+                }
+            }
+            if (next < 0) break;
+            string id = TargetOf(next);
+            int target = Array.IndexOf(resourceIds, id);
+            ref var resident = ref residents[next];
+            if (resident.nextStepMs == 0)
+            {
+                if (!harvest.Finish(id,order)) break;
+                changed = true;
+                if (!harvest.Occupied(id)) ClearTree(target);
+            }
+            else
+            {
+                resident.cell = resident.next;
+                resident.nextStepMs = 0;
+                var path = grid.Route(resident.cell, Cell(trees[target]));
+                if (path == null)
+                {
+                    changed = true;
+                    harvest.Cancel(id,order);
+                    Notify("Route blocked. Job cancelled.");
+                }
+                else
+                {
+                    long arrival = due + path.Count * StepMs;
+                    if (arrival != harvest.Read(id).arrivalMs)
+                    {
+                        harvest.Reroute(id, order, arrival);
+                        changed = true;
+                    }
+                    if (path.Count == 0) changed = true;
+                    if (path.Count > 0)
+                    {
+                        resident.next = path[0];
+                        resident.nextStepMs = due + StepMs;
+                    }
+                }
+            }
+        }
+        for (int i=0; i<workers.Length; i++)
+        {
+            var r = residents[i];
+            workers[i].position = r.nextStepMs == 0 ? Position(r.cell) :
+                Vector3.Lerp(Position(r.cell), Position(r.next), 1f-(r.nextStepMs-now)/(float)StepMs);
+        }
+        if (changed) Commit();
+    }
+}

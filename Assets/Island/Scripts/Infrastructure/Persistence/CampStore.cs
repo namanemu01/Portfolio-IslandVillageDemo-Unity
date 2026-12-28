@@ -1,0 +1,116 @@
+using System;
+using System.IO;
+using System.Text;
+using System.Security.Cryptography;
+using UnityEngine;
+using Island.Domain.Gathering;
+
+[Serializable]
+public sealed class CampSnapshot
+{
+    [Serializable]
+    public struct Resident
+    {
+        public string id;
+        public Vector2Int cell, next;
+        public long nextStepMs;
+    }
+
+    public int schemaVersion, mapVersion;
+    public long revision, savedAtMs;
+    public Resident[] residents;
+    public HarvestRules.Snapshot harvest;
+}
+
+// Single writer. A torn write can damage only the inactive slot.
+public sealed class CampStore
+{
+    [Serializable]
+    sealed class Envelope
+    {
+        public string payload, checksum;
+    }
+
+    public const int Schema = 1, MapVersion = 1;
+    readonly string directory;
+    int current = -1;
+    long revision;
+    bool writable;
+    public bool Recovered { get; private set; }
+
+    public CampStore(string directory) => this.directory = directory;
+    string Slot(int i) => Path.Combine(directory, "camp-" + i + ".json");
+
+    static string Digest(string text)
+    {
+        using (var sha = SHA256.Create())
+            return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(text)));
+    }
+
+    static CampSnapshot Decode(string text)
+    {
+        var envelope = JsonUtility.FromJson<Envelope>(text);
+        if (envelope?.payload == null || envelope.checksum != Digest(envelope.payload))
+            throw new InvalidDataException("Incomplete save");
+        var state = JsonUtility.FromJson<CampSnapshot>(envelope.payload);
+        if (state == null) throw new InvalidDataException("Missing save data");
+        if (state.schemaVersion != Schema || state.mapVersion != MapVersion)
+            throw new NotSupportedException("Unknown save or map version");
+        if (state.revision <= 0 || state.savedAtMs <= 0)
+            throw new InvalidDataException("Invalid save header");
+        return state;
+    }
+
+    public CampSnapshot Load(Action<CampSnapshot> validate)
+    {
+        writable = false;
+        Recovered = false;
+        current = -1;
+        revision = 0;
+        CampSnapshot latest = null;
+        for (int i = 0; i < 2; i++)
+        {
+            try
+            {
+                var state = Decode(File.ReadAllText(Slot(i)));
+                validate(state);
+                if (state.revision <= revision) continue;
+                current = i;
+                revision = state.revision;
+                latest = state;
+            }
+            catch (FileNotFoundException) { }
+            catch (DirectoryNotFoundException) { }
+            catch (Exception ex) when (ex is ArgumentException || ex is InvalidDataException)
+            {
+                Recovered = true;
+            }
+        }
+        if (latest == null && Recovered) throw new InvalidDataException("No valid camp save");
+        writable = true;
+        return latest;
+    }
+
+    public void Save(CampSnapshot state)
+    {
+        if (!writable) throw new InvalidOperationException("Load a compatible save before writing");
+        state.schemaVersion = Schema;
+        state.mapVersion = MapVersion;
+        state.revision = checked(revision + 1);
+        var payload = JsonUtility.ToJson(state);
+        var bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(new Envelope {
+            payload = payload, checksum = Digest(payload)
+        }));
+        int target = current == 0 ? 1 : 0;
+        Directory.CreateDirectory(directory);
+        using (var stream = new FileStream(Slot(target), FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            stream.Write(bytes, 0, bytes.Length);
+            stream.Flush(true);
+        }
+        if (Decode(File.ReadAllText(Slot(target))).revision != state.revision)
+            throw new IOException("Save verification failed");
+        current = target;
+        revision = state.revision;
+    }
+}
