@@ -1,5 +1,11 @@
 # 制作进度 · 两端共用
 
+## 2026-12-28 电脑端 · A3.2 通过
+
+- 基线 895a320。树木配置、稳定 ID、可替换时钟、任务互斥与计时见 ARCHITECTURE.md。初次编译 CS0103，补齐 Unity JSON 模块后通过。Unity 6000.3.28f1 CheckCamp.cmd 和 python Tests/run_smoke.py 退出 0，38 项顺序一致，含原 31 行数据和重排、改配置、时间跳跃、改道取消与无效地图。日志 Logs/CampCheck-32252-9086.log、Logs/CampSmoke-bsl_0bh7.log。
+- 隔离 Windows D3D11 构建把 wood 改 7、workMs 改 500，模拟选择 T7 并确认。4 格 × 333 + 500 = 1832 毫秒，实测约 1841 毫秒，木材 7，R2 空闲。构建和程序退出 0，Logs/ConfigProbe/player.log。仓库默认 3、2000、5。未录新画面，未测手机。
+- 下一步电脑端 A3.3 补快照和双槽读写，先验证第 4 次重开与第 5 次跨时段只结算一次。未实现磁盘恢复和设备改时处理。手机端可并行准备坏档案例或继续 Aman 评审。无新增待决策项。
+
 ## 2026-12-28 电脑端 · A3.1 已通过
 
 - 基线 b30d605。Camp 已调用 Island.Domain 的 HarvestRules，树和任务号都匹配才发奖。双人并发、断路释放、旧任务重放、第四次保留、第五次清除与内存 JSON 往返通过。见 ARCHITECTURE.md。

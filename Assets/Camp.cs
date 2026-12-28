@@ -6,25 +6,27 @@ public sealed class Camp : MonoBehaviour
 {
     Camera view;
     Transform pivot;
-    readonly Transform[] trees = new Transform[3];
-    readonly HarvestRules harvest = new HarvestRules(ResourceIds.Length);
+    Transform[] trees;
+    HarvestRules harvest;
+    const int StepMs = 333;
+    static long NowMs() => System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     int selected = -1;
     readonly CampGrid grid = new CampGrid();
     readonly Transform[] workers = new Transform[2];
-    readonly int[] jobs = { -1, -1 };
+    readonly string[] workerIds = { "R1", "R2" };
     string notice;
     float until;
 
-    static readonly string[] ResourceIds = { "T7", "T8", "T9" };
-    readonly Vector3[] localPickPoints = new Vector3[ResourceIds.Length];
+    string[] resourceIds;
+    Vector3[] localPickPoints;
 
     public int Wood => harvest.Wood;
     public string LastNotice => notice;
-    public string TargetOf(int worker) => jobs[worker] < 0 ? null : ResourceIds[jobs[worker]];
+    public string TargetOf(int worker) => harvest.TargetOf(workerIds[worker]);
 
     public bool IsResourceActive(string id)
     {
-        int index = System.Array.IndexOf(ResourceIds, id);
+        int index = System.Array.IndexOf(resourceIds, id);
         return index >= 0 && trees[index] && trees[index].gameObject.activeInHierarchy;
     }
 
@@ -32,7 +34,7 @@ public sealed class Camp : MonoBehaviour
     {
         if (!IsResourceActive(id))
             throw new System.ArgumentException("Missing or inactive resource: " + id);
-        int index = System.Array.IndexOf(ResourceIds, id);
+        int index = System.Array.IndexOf(resourceIds, id);
         return trees[index].TransformPoint(localPickPoints[index]);
     }
 
@@ -66,6 +68,19 @@ public sealed class Camp : MonoBehaviour
 
     void Start()
     {
+        var map = JsonUtility.FromJson<HarvestMap>(Resources.Load<TextAsset>("CampTrees").text);
+        harvest = new HarvestRules(map, NowMs);
+        foreach (var node in map.nodes)
+        {
+            if (node.x < -4 || node.x > 4 || node.z < -4 || node.z > 4 ||
+                (node.x == 0 && node.z == 0) || (node.x == 1 && node.z == 1) ||
+                (node.x == -2 && Mathf.Abs(node.z) == 1))
+                throw new System.ArgumentException("Invalid camp cell for " + node.id);
+        }
+        resourceIds = System.Array.ConvertAll(map.nodes, node => node.id);
+        trees = new Transform[resourceIds.Length];
+        localPickPoints = new Vector3[resourceIds.Length];
+
         pivot = new GameObject("CameraPivot").transform;
         pivot.SetParent(transform);
         view = new GameObject("Main Camera").AddComponent<Camera>();
@@ -95,15 +110,13 @@ public sealed class Camp : MonoBehaviour
         workers[1] = Shape("Tourist 2", PrimitiveType.Capsule, new Vector3(-2,.6f,1), Vector3.one*.5f, Paint("486CDA"));
         grid.SetBlocked(Vector2Int.zero, true);
         grid.SetBlocked(Vector2Int.one, true);
-        Tree(0,2,2);
-        Tree(2,-3,3);
-        Tree(1,3,-1);
+        for (int i = 0; i < map.nodes.Length; i++) Tree(i, map.nodes[i].x, map.nodes[i].z);
         gameObject.AddComponent<CampInput>().Init(this, view, pivot);
     }
 
     void Tree(int index, int x, int z)
     {
-        var trunk = Shape(ResourceIds[index], PrimitiveType.Cylinder, new Vector3(x,.6f,z),
+        var trunk = Shape(resourceIds[index], PrimitiveType.Cylinder, new Vector3(x,.6f,z),
             new Vector3(.4f,.6f,.4f), bark);
         var crown = Shape("Crown", PrimitiveType.Sphere, new Vector3(x,1.55f,z), Vector3.one*1.45f, leaf);
         crown.SetParent(trunk,true);
@@ -140,72 +153,88 @@ public sealed class Camp : MonoBehaviour
     {
         int target = selected;
         selected = -1;
-        if (target < 0 || !harvest.Occupied(target)) return;
-        if (harvest.Active(target) != 0)
+        if (target < 0) return;
+        string key = resourceIds[target];
+        if (!harvest.Occupied(key)) return;
+        if (harvest.Read(key).job != 0)
         {
             Notify("Already assigned");
             return;
         }
 
         int best = -1, distance = int.MaxValue;
+        System.Collections.Generic.List<Vector2Int> bestRoute = null;
         for (int i = 0; i < workers.Length; i++)
         {
-            if (jobs[i] >= 0) continue;
+            if (TargetOf(i) != null) continue;
             var route = grid.Route(Cell(workers[i]), Cell(trees[target]));
             if (route == null || route.Count >= distance) continue;
+            bestRoute = route;
             best = i;
             distance = route.Count;
         }
         if (best < 0)
         {
-            Notify(System.Array.IndexOf(jobs, -1) < 0
+            Notify(System.Array.TrueForAll(workerIds, id => harvest.TargetOf(id) != null)
                 ? "Both busy. Try again later or house more tourists." : "No path");
             return;
         }
-        long job = harvest.Begin(target);
+        long job = harvest.Begin(key, workerIds[best], distance * StepMs);
         if (job == 0) return;
         until = 0;
-        jobs[best] = target;
-        StartCoroutine(Harvest(best, target, job));
+        StartCoroutine(Harvest(best, target, job, bestRoute));
     }
 
-    IEnumerator Harvest(int id, int target, long job)
+    IEnumerator Harvest(int id, int target, long job, System.Collections.Generic.List<Vector2Int> path)
     {
         var worker = workers[id];
         var tree = Cell(trees[target]);
-        // Recheck at cell boundaries so a blocked route never keeps a job locked.
-        while (true)
+        string key = resourceIds[target];
+        // Anchor each step to the planned timeline so late frames do not restart work.
+        while (path.Count > 0)
         {
-            var path = grid.Route(Cell(worker), tree);
-            if (path == null)
-            {
-                if (!harvest.Cancel(target, job)) yield break;
-                jobs[id] = -1;
-                Notify("Route blocked. Job cancelled.");
-                yield break;
-            }
-            if (path.Count == 0) break;
             var point = new Vector3(path[0].x, .6f, path[0].y);
-            while (worker.position != point)
+            var start = worker.position;
+            long arrival = harvest.Read(key).arrivalMs;
+            long stepStart = arrival - path.Count * StepMs;
+            while (NowMs() < stepStart + StepMs)
             {
-                worker.position = Vector3.MoveTowards(worker.position, point, 3 * Time.deltaTime);
+                worker.position = Vector3.Lerp(start, point, (NowMs() - stepStart) / (float)StepMs);
                 yield return null;
             }
+            worker.position = point;
+            var remaining = grid.Route(path[0], tree);
+            if (remaining == null)
+            {
+                if (harvest.Cancel(key, job)) Notify("Route blocked. Job cancelled.");
+                yield break;
+            }
+            long revised = stepStart + (remaining.Count + 1) * StepMs;
+            path = remaining;
+            if (revised != arrival && !harvest.Reroute(key, job, revised)) yield break;
         }
-        yield return new WaitForSeconds(2);
-        if (!harvest.Finish(target, job)) yield break;
-        if (!harvest.Occupied(target))
+        while (!harvest.Finish(key, job))
+        {
+            if (harvest.Read(key).job != job) yield break;
+            yield return null;
+        }
+        if (!harvest.Occupied(key))
         {
             trees[target].gameObject.SetActive(false);
             grid.SetBlocked(tree, false);
             if (selected == target) selected = -1;
         }
-        jobs[id] = -1;
     }
 
     void OnGUI()
     {
-        GUI.Box(new Rect(8,8,285,30), $"Wood {Wood}    T7 {harvest.Cuts(0)}/{HarvestRules.MaxCuts}    T8 {harvest.Cuts(1)}/{HarvestRules.MaxCuts}    T9 {harvest.Cuts(2)}/{HarvestRules.MaxCuts}");
+        string resources = $"Wood {Wood}";
+        foreach (string key in resourceIds)
+        {
+            var state = harvest.Read(key);
+            resources += $"    {key} {state.cuts}/{state.limit}";
+        }
+        GUI.Box(new Rect(8,8,Mathf.Max(285, 80 + 68 * resourceIds.Length),30), resources);
         string Status(int id) => TargetOf(id) ?? "Idle";
         GUI.Box(new Rect(8,40,200,28), $"Yellow: {Status(0)}     Blue: {Status(1)}");
         if (Time.time < until) GUI.Box(new Rect(8,72,340,30), notice);

@@ -91,3 +91,6 @@ Camp.Axe 使用屏幕坐标算矩形，OnGUI 画出它，CampInput.Target 也用
 
 ## A3.1 · 为什么旧订单不会发奖
 Camp.Confirm 取到任务号，Camp.Harvest 等待后将它交回 HarvestRules.Finish。规则核对树和任务号，第一次结算就把活动编号清为 0。可选练习：读 Prototypes/harvest.csv 中 J2 派出后又收到 J1 的那行。此时木材仍为 9，J2 不会被取消。已讲解，未确认独立实践。
+
+## A3.2 · 预计抵达时间
+Camp.Confirm 通过 Begin 记录预计抵达，Finish 用预计抵达加工时判断到期。例如赶路 1 秒、工作 2 秒，在第 4 秒才检查时直接结算，不能从第 4 秒再等 2 秒。可选看 Tests/HarvestCases.cs 的 now += 1500，试算新配置的 1000 毫秒路程加 500 毫秒工作。已讲解，未确认独立实践。

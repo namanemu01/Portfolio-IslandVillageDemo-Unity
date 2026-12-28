@@ -1,81 +1,132 @@
 using System;
+using System.Collections.Generic;
 
 namespace Island.Domain.Gathering
 {
-    // One shared inventory. Job zero means idle and is never a valid completion.
+    public enum HarvestPhase { Idle, Moving, Working }
+
     public sealed class HarvestRules
     {
-        public const int MaxCuts = 5;
-        const int WoodPerCut = 3;
-        readonly int[] cuts;
-        readonly long[] active;
-        long lastJob;
-
-        public int Wood { get; private set; }
-        public int Cuts(int tree) => cuts[tree];
-        public bool Occupied(int tree) => cuts[tree] < MaxCuts;
-        public long Active(int tree) => active[tree];
-
-        public HarvestRules(int treeCount, int wood = 0)
+        [Serializable]
+        public struct State
         {
-            if (treeCount <= 0 || wood < 0) throw new ArgumentOutOfRangeException();
-            cuts = new int[treeCount];
-            active = new long[treeCount];
-            Wood = wood;
+            public string id;
+            public int cuts, limit;
+            public long job, arrivalMs;
+            public string worker;
+            public int reward, workMs;
         }
 
-        public long Begin(int tree)
-        {
-            if (!Occupied(tree) || active[tree] != 0) return 0;
-            return active[tree] = checked(++lastJob);
-        }
-
-        public bool Cancel(int tree, long job)
-        {
-            if (job == 0 || active[tree] != job) return false;
-            active[tree] = 0;
-            return true;
-        }
-
-        public bool Finish(int tree, long job)
-        {
-            if (job == 0 || active[tree] != job) return false;
-            Wood = checked(Wood + WoodPerCut);
-            cuts[tree]++;
-            active[tree] = 0;
-            return true;
-        }
-
-        // In-memory round trip only. Disk schema and migration are separate work.
         [Serializable]
         public sealed class Snapshot
         {
             public int wood;
             public long lastJob;
-            public int[] cuts;
-            public long[] active;
+            public State[] trees;
+        }
+
+        readonly Func<long> nowMs;
+        readonly Dictionary<string, HarvestMap.Definition> types;
+        readonly Dictionary<string, State> trees = new Dictionary<string, State>();
+        readonly Dictionary<string, string> assignments = new Dictionary<string, string>();
+        long lastJob;
+
+        public int Wood { get; private set; }
+        public State Read(string id) => trees[id];
+        public bool Occupied(string id) => trees[id].cuts < trees[id].limit;
+        public string TargetOf(string worker) => assignments.TryGetValue(worker, out var id) ? id : null;
+
+        public HarvestRules(HarvestMap map, Func<long> clock, int wood = 0)
+        {
+            if (wood < 0) throw new ArgumentOutOfRangeException(nameof(wood));
+            nowMs = clock ?? throw new ArgumentNullException(nameof(clock));
+            types = map.Resolve();
+            foreach (var entry in types)
+                trees.Add(entry.Key, new State { id = entry.Key, limit = entry.Value.maxCuts });
+            Wood = wood;
+        }
+
+        public HarvestPhase Phase(string id)
+        {
+            var tree = trees[id];
+            if (tree.job == 0) return HarvestPhase.Idle;
+            return nowMs() < tree.arrivalMs ? HarvestPhase.Moving : HarvestPhase.Working;
+        }
+
+        public long Begin(string id, string worker, long travelMs)
+        {
+            if (travelMs < 0 || string.IsNullOrWhiteSpace(worker)) throw new ArgumentException();
+            var tree = trees[id];
+            if (!Occupied(id) || tree.job != 0 || assignments.ContainsKey(worker)) return 0;
+            tree.arrivalMs = checked(nowMs() + travelMs);
+            tree.reward = types[id].wood;
+            tree.workMs = types[id].workMs;
+            tree.worker = worker;
+            tree.job = checked(++lastJob);
+            assignments.Add(worker, id);
+            trees[id] = tree;
+            return tree.job;
+        }
+
+        // Called at a grid boundary. Preserve elapsed travel even when one tick spans many cells.
+        public bool Reroute(string id, long job, long arrivalMs)
+        {
+            var tree = trees[id];
+            if (job == 0 || tree.job != job || arrivalMs < 0) return false;
+            tree.arrivalMs = arrivalMs;
+            trees[id] = tree;
+            return true;
+        }
+
+        void Release(State tree)
+        {
+            assignments.Remove(tree.worker);
+            trees[tree.id] = new State { id = tree.id, cuts = tree.cuts, limit = tree.limit };
+        }
+
+        public bool Cancel(string id, long job)
+        {
+            var tree = trees[id];
+            if (job == 0 || tree.job != job) return false;
+            Release(tree);
+            return true;
+        }
+
+        public bool Finish(string id, long job)
+        {
+            var tree = trees[id];
+            if (job == 0 || tree.job != job || nowMs() < checked(tree.arrivalMs + tree.workMs)) return false;
+            Wood = checked(Wood + tree.reward);
+            tree.cuts++;
+            Release(tree);
+            return true;
         }
 
         public Snapshot Capture() => new Snapshot {
-            wood = Wood, lastJob = lastJob,
-            cuts = (int[])cuts.Clone(), active = (long[])active.Clone()
+            wood = Wood, lastJob = lastJob, trees = new List<State>(trees.Values).ToArray()
         };
 
-        public static HarvestRules Restore(Snapshot data)
+        public static HarvestRules Restore(HarvestMap map, Func<long> clock, Snapshot data)
         {
-            if (data?.cuts == null || data.active == null || data.lastJob < 0 ||
-                data.cuts.Length != data.active.Length) throw new ArgumentException("Invalid harvest snapshot");
-            var rules = new HarvestRules(data.cuts.Length, data.wood) { lastJob = data.lastJob };
-            var assigned = new System.Collections.Generic.HashSet<long>();
-            for (int i = 0; i < data.cuts.Length; i++)
+            if (data?.trees == null || data.lastJob < 0) throw new ArgumentException("Missing snapshot");
+            var rules = new HarvestRules(map, clock, data.wood) { lastJob = data.lastJob };
+            var jobs = new HashSet<long>();
+            var ids = new HashSet<string>();
+            if (data.trees.Length != rules.trees.Count) throw new ArgumentException("Map mismatch");
+            foreach (var tree in data.trees)
             {
-                int count = data.cuts[i];
-                long job = data.active[i];
-                if (count < 0 || count > MaxCuts || job < 0 || job > data.lastJob ||
-                    (job != 0 && (count == MaxCuts || !assigned.Add(job))))
-                    throw new ArgumentException("Invalid tree or job");
-                rules.cuts[i] = count;
-                rules.active[i] = job;
+                if (!rules.trees.ContainsKey(tree.id) || !ids.Add(tree.id) || tree.limit <= 0 ||
+                    tree.cuts < 0 || tree.cuts > tree.limit || tree.job < 0 || tree.job > data.lastJob)
+                    throw new ArgumentException("Invalid tree");
+                if (tree.job != 0)
+                {
+                    if (tree.cuts == tree.limit || !jobs.Add(tree.job) || string.IsNullOrWhiteSpace(tree.worker) ||
+                        tree.reward <= 0 || tree.workMs <= 0 || tree.arrivalMs < 0 ||
+                        tree.arrivalMs > long.MaxValue - tree.workMs)
+                        throw new ArgumentException("Invalid job");
+                    rules.assignments.Add(tree.worker, tree.id);
+                }
+                rules.trees[tree.id] = tree;
             }
             return rules;
         }

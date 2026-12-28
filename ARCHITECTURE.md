@@ -1,6 +1,6 @@
 # 主岛 B 版架构草案
 
-以 [游戏设计文档](PROJECT.md) 的单机循环为边界。Unity + C# 已确认，以下目录、数据和恢复策略是设计建议，当前实现见 A3.1 小节，已拆出第一组纯 C# 采集规则。
+以 [游戏设计文档](PROJECT.md) 的单机循环为边界。Unity + C# 已确认，以下目录、数据和恢复策略是设计建议，当前实现见 A3.2 小节，已拆出第一组纯 C# 采集规则。
 
 ## 从一次点击看全局
 
@@ -103,11 +103,18 @@ OpenCamp.Open 创建或打开场景。Camp.Start 在运行时构建营地。Camp
 ## A2 历史实现（替代 A1 固定路线）
 Camp.Start 将篝火、石和三棵树登记到 9×9 网格，两张草席各配一名成人。Camp.Confirm 按四邻 BFS 距离选空闲者，jobs 按居民记录目标，-1 表示空闲。Harvest 每到一格重新求路，无路释放任务，抵达后计时，第五次清占地。居民可互相穿过，草席可通行。尚无动态建造、独立住房状态或存档。
 
-## A3.1 当前实现
+## A3.1 历史实现
 
 Camp.Confirm 完成选人寻路后，HarvestRules.Begin 为目标登记递增任务号。Camp.Harvest 负责 Unity 移动与等待，断路调用 Cancel，完工调用 Finish。规则只接受该树当前活动编号，成功后同时增加木材和次数、清除任务。第五次后 Occupied 返回 false，Camp 据此隐藏树和释放网格。多人共享同一份库存，居民到目标的映射仍在 Camp.jobs。
 
 Island.Domain 禁用引擎引用。Tests/HarvestCases.cs 在 Unity 编辑器内复用 Prototypes/harvest.csv，用 JsonUtility 往返独立快照。快照仅含木材、各树次数、任务号及分配计数，依赖当前树数组顺序。尚不含居民、坐标、时间和磁盘读写，不能直接作为正式存档。下一步拆分稳定资源 ID、工时与时钟。
+
+## A3.2 当前实现
+
+- Camp.Start 用 Unity 内置 JSON 模块读取 [CampTrees.json](Assets/Resources/CampTrees.json)。HarvestMap.Resolve 校验定义、实例、坐标和正整数配置，Camp 另查营地边界、篝火、石块及草席。tree.basic 是树种，T7 是树，R1 是居民，递增编号唯一标识任务。数组只用于场景对象映射。
+- Camp.Confirm 计算最短路。HarvestRules.Begin 同时锁定目标和居民，保存奖励、工时及预计抵达 UTC 毫秒。Phase 按时间区分 Moving 与 Working，已到期仍待 Finish 结算。居民目标由规则查询，成功或取消同时释放双方。
+- Camp.Harvest 每格 333 毫秒，按原计划时间插值，到格重算剩余路线。绕行调整到达时间，断路取消。Finish 比较当前时间与预计抵达加锁定工时，跨帧延迟不重启工时。正式场景使用设备 UTC，规则测试注入可控毫秒时钟。未防设备改时。
+- 快照按树 ID 匹配，恢复在途任务与旧次数上限。配置换序可恢复，增删 ID 需要后续迁移。仅内存验证，未保存居民所在格、移动进度或磁盘文件。A3.3 还需实现版本、校验、恢复路线、按到期时刻和任务号排序结算及中断保护。
 
 ## A2 之后的工程约定（分步迁移中）
 

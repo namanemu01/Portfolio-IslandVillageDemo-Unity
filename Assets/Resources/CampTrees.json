@@ -1,0 +1,10 @@
+{
+  "definitions": [
+    { "id": "tree.basic", "wood": 3, "workMs": 2000, "maxCuts": 5 }
+  ],
+  "nodes": [
+    { "id": "T7", "definition": "tree.basic", "x": 2, "z": 2 },
+    { "id": "T8", "definition": "tree.basic", "x": 3, "z": -1 },
+    { "id": "T9", "definition": "tree.basic", "x": -3, "z": 3 }
+  ]
+}
