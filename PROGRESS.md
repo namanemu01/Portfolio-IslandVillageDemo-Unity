@@ -2,9 +2,9 @@
 
 ## 当前交接
 
-电脑端 b50f21f 完成 [缩小版对照](Tests/Evidence/Hut02/README.md)。用户要求先缩小再评审，已补四档 [对照图](Tests/Evidence/Hut02/compare.png)，0.54、0.52、0.50、0.48 待选。当前暂停全部开发等本人答复，见 PENDING.md。
+电脑端基线 f70e3b8，用户已选 D（0.48），恢复开发。Unity 独立试摆两名游客依次到门，背面青点触发，详见 [实测](Tests/Evidence/Hut02/README.md)。下步核对清除后地表与 A4 放置规则。尚未接正式入住。
 
-电脑端 fe91b8d 完成 [Hut02 隔离试摆](Tests/Evidence/Hut02/README.md)。3×3 占地、入口胶囊和两条路径通过。背面挡人，待看图评审，未接正式场景。下步验证遮挡提示和实际到门。
+电脑端 fe91b8d 完成 [Hut02 隔离试摆](Tests/Evidence/Hut02/README.md)。3×3 占地、入口胶囊和两条路径通过。早期基准，已由 D 取代。
 
 A3.4 电脑端基线 bfe1acb。G1 草丛接入，暂定 1.2 秒产 1 草。地图 v1→v2→v3，旧居民占用或即将踏入 G1 时保持通路不发奖。Unity 6000.3.28f1 CheckCamp 45 项通过（CampCheck-21986-3411.log，含模拟 v1 和 v2 站位迁移）。独立 Windows 测试包 SaveProbe-a54596b3356e48209d391a2f28d5319c 七次启动通过，末次木15石4草1，T7/S1/G1 均已清除。未测手机 HUD、旧档下一步踏入分支及正式美术。另待核对清除后的地表。目前无需本人操作 Unity。
 

@@ -1,6 +1,6 @@
             var hut = new GameObject("Hut02").transform;
-            hut.position = new Vector3(-1,0,3.28f);
-            hut.localScale = Vector3.one*.60f;
+            hut.position = new Vector3(-1,0,2.9248f);
+            hut.localScale = Vector3.one*.48f;
             var groups = new Transform[5];
             for(int i=0;i<5;i++){
                 groups[i]=new GameObject("Stage"+(i+1)).transform;
@@ -50,7 +50,40 @@
                 if(path==null||path.Count==0||path[path.Count-1]!=door)throw new System.Exception("Door unreachable");
                 Debug.Log($"HUT start=-2,{z} steps={path.Count} door={door}");
             }
-            camp.transform.Find("Tourist 2").position=point;
+            // Isolated walking probe. Pause normal resource movement while the probe drives transforms.
+            camp.enabled=false;
+            camp.StartCoroutine(Walk(camp,grid,hut,camera,point));
+        }
+        catch(System.Exception e){Debug.LogException(e); EditorApplication.Exit(1);}
+    }
+
+    static System.Collections.IEnumerator Walk(Camp camp,CampGrid grid,Transform hut,Camera camera,Vector3 point)
+    {
+        for(int i=0;i<2;i++){
+            var actor=camp.transform.Find("Tourist "+(i+1));
+            var start=actor.position;
+            var path=grid.Route(new Vector2Int(-2,i==0?-1:1),new Vector2Int(-1,2));
+            foreach(var cell in path){
+                var from=actor.position;
+                var to=new Vector3(cell.x,.6f,cell.y);
+                float begin=Time.time;
+                do {
+                    yield return null;
+                    actor.position=Vector3.Lerp(from,to,(Time.time-begin)/.333f);
+                    Physics.SyncTransforms();
+                    foreach(var hit in Physics.OverlapCapsule(actor.position-Vector3.up*.25f,actor.position+Vector3.up*.25f,.25f))
+                        if(hit.transform.IsChildOf(hut)){ Debug.LogError("Hut collision"); EditorApplication.Exit(1); yield break; }
+                } while(Time.time-begin<.333f);
+            }
+            if(Vector3.Distance(actor.position,point)>.001f){EditorApplication.Exit(1);yield break;}
+            Debug.Log($"HUT arrived {i+1} at {actor.position}");
+            if(i==0)actor.position=start;
+        }
+        try {
+            var marker=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            marker.GetComponent<Collider>().enabled=false;
+            marker.transform.localScale=Vector3.one*.20f;
+            marker.GetComponent<Renderer>().sharedMaterial=new Material(Shader.Find("Unlit/Color")){color=Color.cyan};
             Physics.SyncTransforms();
             camera.targetTexture=new RenderTexture(1280,720,24);
             var frame=new Texture2D(1280,720,TextureFormat.RGB24,false);
@@ -59,10 +92,19 @@
                 camera.transform.parent.rotation=Quaternion.Euler(0,angle,0);
                 camera.transform.parent.position=close?new Vector3(-1,0,4.1f):Vector3.zero;
                 camera.orthographicSize=close?2.9f:5;
+                marker.SetActive(false);
+                var sight=camera.ScreenPointToRay(camera.WorldToScreenPoint(point));
+                foreach(var h in Physics.RaycastAll(sight,Vector3.Distance(point,sight.origin))){
+                    if(!h.transform.IsChildOf(hut))continue;
+                    marker.transform.position=sight.GetPoint(1);
+                    marker.SetActive(true);
+                    break;
+                }
+                Debug.Log($"HUT marker {angle} {marker.activeSelf}");
                 camera.Render();
                 RenderTexture.active=camera.targetTexture;
                 frame.ReadPixels(new Rect(0,0,1280,720),0,0);
-                File.WriteAllBytes("Logs/hut-"+angle+".png",frame.EncodeToPNG());
+                File.WriteAllBytes("Logs/door-"+angle+".png",frame.EncodeToPNG());
                 foreach(var id in new[]{"door","T7","T8","T9","S1","G1"}){
                     var p=id=="door"?point:camp.PickPoint(id);
                     var ray=camera.ScreenPointToRay(camera.WorldToScreenPoint(p));
