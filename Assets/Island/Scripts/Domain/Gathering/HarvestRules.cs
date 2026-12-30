@@ -14,13 +14,14 @@ namespace Island.Domain.Gathering
             public int cuts, limit;
             public long job, arrivalMs;
             public string worker;
+            public bool yieldsStone;
             public int reward, workMs;
         }
 
         [Serializable]
         public sealed class Snapshot
         {
-            public int wood;
+            public int wood, stone;
             public long lastJob;
             public State[] trees;
         }
@@ -31,6 +32,7 @@ namespace Island.Domain.Gathering
         readonly Dictionary<string, string> assignments = new Dictionary<string, string>();
         long lastJob;
 
+        public int Stone { get; private set; }
         public int Wood { get; private set; }
         public State Read(string id) => trees[id];
         public bool Occupied(string id) => trees[id].cuts < trees[id].limit;
@@ -59,7 +61,8 @@ namespace Island.Domain.Gathering
             var tree = trees[id];
             if (!Occupied(id) || tree.job != 0 || assignments.ContainsKey(worker)) return 0;
             tree.arrivalMs = checked(nowMs() + travelMs);
-            tree.reward = types[id].wood;
+            tree.yieldsStone = types[id].stone > 0;
+            tree.reward = tree.yieldsStone ? types[id].stone : types[id].wood;
             tree.workMs = types[id].workMs;
             tree.worker = worker;
             tree.job = checked(++lastJob);
@@ -96,20 +99,22 @@ namespace Island.Domain.Gathering
         {
             var tree = trees[id];
             if (job == 0 || tree.job != job || nowMs() < checked(tree.arrivalMs + tree.workMs)) return false;
-            Wood = checked(Wood + tree.reward);
+            if (tree.yieldsStone) Stone = checked(Stone + tree.reward);
+            else Wood = checked(Wood + tree.reward);
             tree.cuts++;
             Release(tree);
             return true;
         }
 
         public Snapshot Capture() => new Snapshot {
-            wood = Wood, lastJob = lastJob, trees = new List<State>(trees.Values).ToArray()
+            wood = Wood, stone = Stone, lastJob = lastJob, trees = new List<State>(trees.Values).ToArray()
         };
 
         public static HarvestRules Restore(HarvestMap map, Func<long> clock, Snapshot data)
         {
             if (data?.trees == null || data.lastJob < 0) throw new ArgumentException("Missing snapshot");
-            var rules = new HarvestRules(map, clock, data.wood) { lastJob = data.lastJob };
+            if (data.stone < 0) throw new ArgumentException("Negative stone");
+            var rules = new HarvestRules(map, clock, data.wood) { Stone = data.stone, lastJob = data.lastJob };
             var jobs = new HashSet<long>();
             var ids = new HashSet<string>();
             if (data.trees.Length != rules.trees.Count) throw new ArgumentException("Map mismatch");

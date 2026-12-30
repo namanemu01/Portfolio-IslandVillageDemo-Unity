@@ -6,9 +6,30 @@ using UnityEngine;
 
 static class HarvestCases
 {
+    static void CheckMining()
+    {
+        long time = 0;
+        var map = new HarvestMap {
+            definitions = new[] { new HarvestMap.Definition { id="rock", stone=2, workMs=1000, maxCuts=1 } },
+            nodes = new[] { new HarvestMap.Node { id="S1", definition="rock" } }
+        };
+        var rules = new HarvestRules(map, () => time, 7);
+        long job = rules.Begin("S1", "R1", 0);
+        var saved = JsonUtility.FromJson<HarvestRules.Snapshot>(JsonUtility.ToJson(rules.Capture()));
+        rules = HarvestRules.Restore(map, () => time, saved);
+        if (rules.Finish("S1", job)) throw new Exception("Early mining");
+        time = 1000;
+        if (!rules.Finish("S1", job) || rules.Finish("S1", job)) throw new Exception("Mining settlement");
+        rules = HarvestRules.Restore(map, () => time, rules.Capture());
+        if (rules.Stone != 2 || rules.Wood != 7 || rules.Occupied("S1"))
+            throw new Exception("Mining inventory or depletion");
+        Debug.Log("Mining checks passed");
+    }
+
     public static void Run()
     {
         var map = JsonUtility.FromJson<HarvestMap>(Resources.Load<TextAsset>("CampTrees").text);
+        CheckMining();
         long now = 1000;
         var rows = File.ReadAllLines(Path.Combine(Application.dataPath, "../harvest.csv"));
         if (rows.Length != 32) throw new Exception("Expected 31 harvest cases");
