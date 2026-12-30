@@ -2,7 +2,7 @@
 
 ## 当前交接
 
-电脑端 b50f21f 完成 [缩小版对照](Tests/Evidence/Hut02/README.md)。用户要求先缩小再评审，0.54 为候选。当前暂停全部开发等本人答复，见 PENDING.md。
+电脑端 b50f21f 完成 [缩小版对照](Tests/Evidence/Hut02/README.md)。用户要求先缩小再评审，已补四档 [对照图](Tests/Evidence/Hut02/compare.png)，0.54、0.52、0.50、0.48 待选。当前暂停全部开发等本人答复，见 PENDING.md。
 
 电脑端 fe91b8d 完成 [Hut02 隔离试摆](Tests/Evidence/Hut02/README.md)。3×3 占地、入口胶囊和两条路径通过。背面挡人，待看图评审，未接正式场景。下步验证遮挡提示和实际到门。
 
