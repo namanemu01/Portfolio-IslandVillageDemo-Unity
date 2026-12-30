@@ -1,12 +1,14 @@
 {
   "definitions": [
     { "id": "tree.basic", "wood": 3, "workMs": 2000, "maxCuts": 5 },
-    { "id": "rock.basic", "stone": 2, "workMs": 2000, "maxCuts": 2 }
+    { "id": "rock.basic", "stone": 2, "workMs": 2000, "maxCuts": 2 },
+    { "id": "grass.basic", "grass": 1, "workMs": 1200, "maxCuts": 1 }
   ],
   "nodes": [
     { "id": "T7", "definition": "tree.basic", "x": 2, "z": 2 },
     { "id": "T8", "definition": "tree.basic", "x": 3, "z": -1 },
     { "id": "T9", "definition": "tree.basic", "x": -3, "z": 3 },
-    { "id": "S1", "definition": "rock.basic", "x": 1, "z": 1 }
+    { "id": "S1", "definition": "rock.basic", "x": 1, "z": 1 },
+    { "id": "G1", "definition": "grass.basic", "x": -1, "z": -3 }
   ]
 }

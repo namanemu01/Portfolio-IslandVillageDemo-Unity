@@ -125,7 +125,15 @@ static class CampSmoke
                 phase++;
                 return;
             }
-            Check(c.Stone==4 && c.Wood==21 && !c.IsResourceActive("S1"),"stone depleted");
+            if (phase == 5)
+            {
+                Check(c.Stone==4 && c.Wood==21 && !c.IsResourceActive("S1"),"stone depleted");
+                Tap(Pick("G1"));
+                Tap(new Vector2(c.Axe.center.x, Screen.height - c.Axe.center.y));
+                phase++;
+                return;
+            }
+            Check(c.Grass==1 && c.Wood==21 && c.Stone==4 && !c.IsResourceActive("G1"),"grass cleared");
             EditorApplication.Exit(0);
         } catch(Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
     }

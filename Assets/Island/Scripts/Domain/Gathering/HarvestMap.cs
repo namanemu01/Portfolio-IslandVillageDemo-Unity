@@ -10,7 +10,7 @@ namespace Island.Domain.Gathering
         public struct Definition
         {
             public string id;
-            public int wood, stone, workMs, maxCuts;
+            public int wood, stone, grass, workMs, maxCuts;
         }
 
         [Serializable]
@@ -30,7 +30,8 @@ namespace Island.Domain.Gathering
             var types = new Dictionary<string, Definition>();
             foreach (var type in definitions)
             {
-                if (string.IsNullOrWhiteSpace(type.id) || type.wood < 0 || type.stone < 0 || (type.wood == 0) == (type.stone == 0) || type.workMs <= 0 || type.maxCuts <= 0)
+                if (string.IsNullOrWhiteSpace(type.id) || type.wood < 0 || type.stone < 0 || type.grass < 0 ||
+                    (type.wood > 0 ? 1 : 0) + (type.stone > 0 ? 1 : 0) + (type.grass > 0 ? 1 : 0) != 1 || type.workMs <= 0 || type.maxCuts <= 0)
                     throw new ArgumentException("Invalid harvest definition " + type.id);
                 types.Add(type.id, type);
             }

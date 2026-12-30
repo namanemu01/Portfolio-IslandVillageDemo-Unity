@@ -74,7 +74,7 @@ static class SaveCases
         legacy.mapVersion = 1;
         legacy.revision = 4;
         legacy.harvest.wood = 9;
-        legacy.harvest.trees = Array.FindAll(legacy.harvest.trees, t => t.id != "S1");
+        legacy.harvest.trees = Array.FindAll(legacy.harvest.trees, t => t.id != "S1" && t.id != "G1");
         var envelope = new FutureFile { payload = JsonUtility.ToJson(legacy) };
         using (var sha = System.Security.Cryptography.SHA256.Create())
             envelope.checksum = Convert.ToBase64String(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(envelope.payload)));
@@ -85,12 +85,25 @@ static class SaveCases
         var upgraded = new CampStore(legacyFolder);
         var migrated = upgraded.Load(Validate);
         var restored = HarvestRules.Restore(map, () => 1000L, migrated.harvest);
-        Require(restored.Wood == 9 && restored.Stone == 0 && restored.Occupied("S1") &&
+        Require(restored.Wood == 9 && restored.Stone == 0 && restored.Occupied("S1") && restored.Occupied("G1") &&
             restored.Read("T7").job == legacy.harvest.trees[0].job);
         upgraded.Save(migrated);
         Require(new CampStore(legacyFolder).Load(Validate).revision == 5 &&
             File.ReadAllText(legacyPath) == JsonUtility.ToJson(envelope));
         Debug.Log("Migration v1 passed");
+
+        legacy.mapVersion = 2;
+        legacy.harvest = Capture().harvest;
+        legacy.harvest.trees = Array.FindAll(legacy.harvest.trees, t => t.id != "G1");
+        legacy.residents[0].cell = new Vector2Int(-1,-3);
+        envelope.payload = JsonUtility.ToJson(legacy);
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+            envelope.checksum = Convert.ToBase64String(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(envelope.payload)));
+        Directory.CreateDirectory(folder+"-v2");
+        File.WriteAllText(Path.Combine(folder+"-v2","camp-0.json"), JsonUtility.ToJson(envelope));
+        var v2 = new CampStore(folder+"-v2").Load(Validate);
+        Require(!HarvestRules.Restore(map, () => 1000L, v2.harvest).Occupied("G1") && v2.harvest.grass == 0);
+        Debug.Log("Migration v2 occupied passed");
 
         // Simulate an intact newer version alongside an older readable backup.
         var future = Capture();

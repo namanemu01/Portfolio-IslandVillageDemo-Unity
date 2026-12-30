@@ -19,6 +19,7 @@ public sealed partial class Camp : MonoBehaviour
     string[] resourceIds;
     Vector3[] localPickPoints;
 
+    public int Grass => harvest.Grass;
     public int Stone => harvest.Stone;
     public int Wood => harvest.Wood;
     public string LastNotice => notice;
@@ -108,14 +109,31 @@ public sealed partial class Camp : MonoBehaviour
         workers[0] = Shape("Tourist 1", PrimitiveType.Capsule, new Vector3(-2,.6f,-1), Vector3.one*.5f, Paint("FFCE36"));
         workers[1] = Shape("Tourist 2", PrimitiveType.Capsule, new Vector3(-2,.6f,1), Vector3.one*.5f, Paint("486CDA"));
         grid.SetBlocked(Vector2Int.zero, true);
-        for (int i = 0; i < map.nodes.Length; i++) Tree(i, map.nodes[i].x, map.nodes[i].z);
+        for (int i = 0; i < map.nodes.Length; i++) Resource(i, map.nodes[i].x, map.nodes[i].z);
         OpenCamp(map);
         if (!ready) return;
         gameObject.AddComponent<CampInput>().Init(this, view, pivot);
     }
 
-    void Tree(int index, int x, int z)
+    void Resource(int index, int x, int z)
     {
+        if (harvest.IsGrass(resourceIds[index]))
+        {
+            var root = new GameObject(resourceIds[index]).transform;
+            root.SetParent(transform);
+            root.position = new Vector3(x,0,z);
+            trees[index] = root;
+            for (int j=-1; j<=1; j++)
+            {
+                var blade = Shape("Grass", PrimitiveType.Sphere, root.position + new Vector3(j*.18f,j==0?.32f:.23f,0),
+                    new Vector3(.25f,j==0?.68f:.52f,.32f), Paint(j==0?"418454":"95BD39"));
+                blade.rotation = Quaternion.Euler(0,0,-j*35);
+                blade.SetParent(root,true);
+            }
+            localPickPoints[index] = Vector3.up*.32f;
+            grid.SetBlocked(new Vector2Int(x,z), true);
+            return;
+        }
         if (harvest.IsRock(resourceIds[index]))
         {
             trees[index] = Shape(resourceIds[index], PrimitiveType.Cube, new Vector3(x,.4f,z),
@@ -146,7 +164,7 @@ public sealed partial class Camp : MonoBehaviour
         get
         {
             if (selected < 0) return Rect.zero;
-            var p = view.WorldToScreenPoint(trees[selected].position + Vector3.up*(harvest.IsRock(resourceIds[selected]) ? .55f : 1.7f));
+            var p = view.WorldToScreenPoint(trees[selected].position + Vector3.up*(harvest.IsGrass(resourceIds[selected]) ? .8f : harvest.IsRock(resourceIds[selected]) ? .55f : 1.7f));
             float s = Mathf.Clamp(Screen.height*.1f,48,112);
             // Keep the bottom center on the tree. The viewport clips any overflow.
             return new Rect(p.x-s/2, Screen.height-p.y-s, s, s);
@@ -202,18 +220,19 @@ public sealed partial class Camp : MonoBehaviour
     {
         if (saveStatus != null) GUI.Box(new Rect(8,110,440,30),saveStatus);
         if (!ready) return;
-        string resources = $"Wood {Wood}    Stone {Stone}";
+        string resources = $"Wood {Wood}    Stone {Stone}    Grass {Grass}";
         foreach (string key in resourceIds)
         {
             var state = harvest.Read(key);
             resources += $"    {key} {state.cuts}/{state.limit}";
         }
-        GUI.Box(new Rect(8,8,Mathf.Max(285, 140 + 68 * resourceIds.Length),30), resources);
+        GUI.Box(new Rect(8,8,Mathf.Max(285, 210 + 68 * resourceIds.Length),30), resources);
         string Status(int id) => TargetOf(id) ?? "Idle";
         GUI.Box(new Rect(8,40,200,28), $"Yellow: {Status(0)}     Blue: {Status(1)}");
         if (Time.time < until) GUI.Box(new Rect(8,72,340,30), notice);
         if (selected < 0) return;
         Rect r = Axe;
+        if (harvest.IsGrass(resourceIds[selected])) { GUI.Box(r,"Cut"); return; }
         GUI.Box(r,"");
         var matrix = GUI.matrix;
         GUIUtility.RotateAroundPivot(35,r.center);

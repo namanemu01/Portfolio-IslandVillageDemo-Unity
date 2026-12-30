@@ -15,15 +15,15 @@ public class SaveProbe : MonoBehaviour
         var args = System.Environment.GetCommandLineArgs();
         var stage = args[System.Array.IndexOf(args, "-probe") + 1];
         bool Idle() => c.TargetOf(0) == null && c.TargetOf(1) == null;
-        void Send()
+        void Send(string id = "T7")
         {
             Physics.SyncTransforms();
-            c.Select(cam.WorldToScreenPoint(c.PickPoint("T7")));
+            c.Select(cam.WorldToScreenPoint(c.PickPoint(id)));
             c.Confirm();
         }
         void End(bool ok)
         {
-            Debug.Log($"PROBE {stage} wood={c.Wood} visible={c.IsResourceActive("T7")} idle={Idle()} ok={ok}");
+            Debug.Log($"PROBE {stage} wood={c.Wood} stone={c.Stone} grass={c.Grass} visible={c.IsResourceActive("T7")} idle={Idle()} ok={ok}");
             Application.Quit(ok ? 0 : 2);
         }
         if (stage == "walk")
@@ -51,6 +51,18 @@ public class SaveProbe : MonoBehaviour
             End(c.Wood == 12 && !Idle());
         }
         else if (stage == "read") End(c.Wood == 15 && !c.IsResourceActive("T7") && Idle());
+        else if (stage == "gather")
+        {
+            foreach (var id in new[]{"S1","S1","G1"})
+            {
+                Send(id);
+                var until = Time.realtimeSinceStartup + 9;
+                while (!Idle() && Time.realtimeSinceStartup < until) yield return null;
+            }
+            End(c.Wood == 15 && c.Stone == 4 && c.Grass == 1 && Idle());
+        }
+        else if (stage == "verify") End(c.Wood == 15 && c.Stone == 4 && c.Grass == 1 &&
+            !c.IsResourceActive("T7") && !c.IsResourceActive("S1") && !c.IsResourceActive("G1") && Idle());
         else End(false);
     }
 }

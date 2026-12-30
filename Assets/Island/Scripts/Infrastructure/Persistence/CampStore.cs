@@ -31,7 +31,7 @@ public sealed class CampStore
         public string payload, checksum;
     }
 
-    public const int Schema = 1, MapVersion = 2;
+    public const int Schema = 1, MapVersion = 3;
     readonly string directory;
     int current = -1;
     long revision;
@@ -63,6 +63,18 @@ public sealed class CampStore
                 throw new InvalidDataException("Invalid v1 map");
             Array.Resize(ref old.trees, 4);
             old.trees[3] = new HarvestRules.State { id = "S1", limit = 2 };
+            state.mapVersion = 2;
+        }
+        if (state.schemaVersion == Schema && state.mapVersion == 2)
+        {
+            var old = state.harvest;
+            if (old?.trees == null || old.trees.Length != 4 || old.grass != 0 || state.residents == null)
+                throw new InvalidDataException("Invalid v2 map");
+            // Never add a new obstacle under a resident or their committed step.
+            var cell = new Vector2Int(-1,-3);
+            bool occupied = Array.Exists(state.residents, r => r.cell == cell || (r.nextStepMs != 0 && r.next == cell));
+            Array.Resize(ref old.trees, 5);
+            old.trees[4] = new HarvestRules.State { id = "G1", limit = 1, cuts = occupied ? 1 : 0 };
             state.mapVersion = MapVersion;
         }
         if (state.schemaVersion != Schema || state.mapVersion != MapVersion)
