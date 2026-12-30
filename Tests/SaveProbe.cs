@@ -82,6 +82,41 @@ public class SaveProbe : MonoBehaviour
             End(c.PendingCelebration && c.Celebrations==0 && c.HutStage==5 && c.HutComplete && c.Beds==3 && !c.Building && reserved && c.CanStand(new Vector2Int(3,1)) && !c.StartHut() &&
                 c.Wood==3 && c.Stone==4 && c.Grass==1);
         }
+        else if (stage == "hud")
+        {
+            var input = c.GetComponent<CampInput>();
+            var pointer = typeof(CampInput).GetMethod("Pointer",System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic);
+            void Press(Vector2 p,bool down) => pointer.Invoke(input,new object[]{p,down,!down});
+            void Tap(Vector2 p) { Press(p,true); Press(p,false); }
+            Vector2 Center(Rect r) => new Vector2(r.center.x, Screen.height-r.center.y);
+            yield return new WaitForSecondsRealtime(.4f);
+            yield return new WaitForEndOfFrame();
+            var marker = Center(c.Marker);
+            if (!c.PendingCelebration || !cam.pixelRect.Contains(marker)) { End(false); yield break; }
+            Tap(marker);
+            Tap(marker);
+            var audio = new float[1024];
+            float peak=0;
+            float until = Time.realtimeSinceStartup+.35f;
+            do {
+                yield return null;
+                AudioListener.GetOutputData(audio,0);
+                foreach(var value in audio) peak=Mathf.Max(peak,Mathf.Abs(value));
+            } while(Time.realtimeSinceStartup<until);
+            yield return new WaitForEndOfFrame();
+            var before=cam.transform.parent.position;
+            var origin=new Vector2(Screen.width*.45f,Screen.height*.5f);
+            Press(origin,true);
+            Press(origin+Vector2.right*60,false);
+            Physics.SyncTransforms();
+            Tap(cam.WorldToScreenPoint(c.PickPoint("T8")));
+            Tap(Center(c.Axe));
+            bool sent=!Idle();
+            yield return new WaitForEndOfFrame();
+            Debug.Log($"HUD peak={peak} moved={cam.transform.parent.position!=before} sent={sent} effects={c.Celebrations}");
+            End(sent && cam.transform.parent.position!=before && c.Celebrations==1 && !c.PendingCelebration && c.Beds==3);
+        }
         else if (stage == "ack")
         {
             if (!c.PendingCelebration || !c.AcknowledgeHut() || c.AcknowledgeHut()) { End(false); yield break; }
