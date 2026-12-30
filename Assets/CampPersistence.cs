@@ -40,6 +40,7 @@ public sealed partial class Camp
             if (state.job != 0 && Array.IndexOf(workerIds, state.worker) < 0)
                 throw new InvalidDataException("Unknown worker");
         }
+        if (data.pendingCelebration && !data.hutComplete) throw new InvalidDataException("Premature completion");
         if ((data.hutComplete && data.hutStartedMs == 0) || data.hutStartedMs < 0 || (data.hutStartedMs > 0) != !string.IsNullOrEmpty(data.paidPlan))
             throw new InvalidDataException("Invalid construction record");
         if (data.hutStartedMs > 0)
@@ -88,6 +89,7 @@ public sealed partial class Camp
                 if (!harvest.Occupied(resourceIds[i])) ClearTree(i);
             if (data != null && data.hutStartedMs > 0)
             {
+                PendingCelebration = data.pendingCelebration;
                 HutComplete = data.hutComplete;
                 hutStartedMs = data.hutStartedMs;
                 hut = HutPlan.Parse(data.paidPlan, legacy:true);
@@ -96,7 +98,7 @@ public sealed partial class Camp
             if (store.Recovered) saveStatus = "Recovered previous save";
             ready = true;
             if (data == null) Commit();
-            Advance(NowMs());
+            Advance(NowMs(),true);
         }
         catch (Exception error)
         {
@@ -119,7 +121,7 @@ public sealed partial class Camp
         try
         {
             store.Save(new CampSnapshot {
-                hutStartedMs = hutStartedMs, hutComplete = HutComplete, paidPlan = HasHut ? JsonUtility.ToJson(hut) : null,
+                hutStartedMs = hutStartedMs, hutComplete = HutComplete, pendingCelebration = PendingCelebration, paidPlan = HasHut ? JsonUtility.ToJson(hut) : null,
                 savedAtMs = NowMs(), residents = residents, harvest = harvest.Capture()
             });
             if (dirty) saveStatus = null;
@@ -138,7 +140,7 @@ public sealed partial class Camp
     {
         if (!ready) return;
         if (paused) Commit();
-        else Advance(NowMs());
+        else Advance(NowMs(),true);
     }
 
     void OnApplicationQuit() { if (dirty) Commit(); }
@@ -147,15 +149,18 @@ public sealed partial class Camp
         if (!ready) return;
         Advance(NowMs());
         if (dirty && Time.unscaledTime >= retryAt) Commit();
+        if (playAfterSave && !dirty) Celebrate();
     }
 
     // Use scheduled cell crossings, not the frame time, when resuming after an interruption.
-    void Advance(long now)
+    void Advance(long now, bool resumed = false)
     {
         bool changed = false;
         if (Building && Progress(hutStartedMs,now,hut.durationMs) == 100)
         {
             HutComplete = true;
+            PendingCelebration = resumed;
+            playAfterSave = !resumed;
             previewLabel = null;
             changed = true;
         }

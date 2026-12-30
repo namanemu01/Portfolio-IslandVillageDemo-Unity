@@ -123,7 +123,9 @@ static class CampSmoke
                 if (!c.HutComplete && Time.time<85) return;
                 if (captured!=5 || !c.HutComplete || c.Beds!=3 || c.StartHut() || c.Wood!=21 || c.SavePending)
                     throw new Exception("Online completion failed");
-                Debug.Log("Online hut complete, beds 3");
+                if (c.Celebrations!=1 || c.PendingCelebration || c.AcknowledgeHut())
+                    throw new Exception("Online celebration count");
+                Debug.Log("Online hut complete, beds 3, celebrated once");
                 EditorApplication.Exit(0);
                 return;
             }

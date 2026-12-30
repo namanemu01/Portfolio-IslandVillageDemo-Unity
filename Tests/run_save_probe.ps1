@@ -18,7 +18,7 @@ function Invoke-CampProbeProcess($exe, $arguments, $timeoutSeconds) {
 }
 Invoke-CampProbeProcess $Unity "-batchmode -quit -force-d3d11 -projectPath `"$project`" -executeMethod SaveProbeBuild.Run -logFile `"$project/build.log`"" 1200
 $index = 0
-foreach ($stage in 'walk','four','five','read','read','gather','verify','start','restart','restart') {
+foreach ($stage in 'walk','four','five','read','read','gather','verify','start','restart','restart','ack','quiet') {
     $index++
     $log = "$project/$index-$stage.log"
     Invoke-CampProbeProcess "$project/Player/Probe.exe" "-batchmode -force-d3d11 -probe $stage -logFile `"$log`"" 60

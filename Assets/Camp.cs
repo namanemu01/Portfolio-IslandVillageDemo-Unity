@@ -328,7 +328,7 @@ public sealed partial class Camp : MonoBehaviour
 
     void OnGUI()
     {
-        if (saveStatus != null) GUI.Box(new Rect(8,110,440,30),saveStatus);
+        if (saveStatus != null) GUI.Box(new Rect(8,140,440,30),saveStatus);
         if (!ready) return;
         string resources = $"Wood {Wood}    Stone {Stone}    Grass {Grass}";
         foreach (string key in resourceIds)
@@ -348,7 +348,8 @@ public sealed partial class Camp : MonoBehaviour
                 site == CampGrid.Site.Ready ? $"Build hut (-{hut.wood} wood)" : $"Hut ({hut.wood} wood)   {site}";
             previewAt = Time.unscaledTime + .25f;
         }
-        GUI.Box(BuildButton, previewLabel);
+        GUI.Box(BuildButton, PendingCelebration ? "Hut ready!  Show +1 bed" : previewLabel);
+        DrawCelebration();
         if (selected < 0) return;
         Rect r = Axe;
         if (harvest.IsGrass(resourceIds[selected])) { GUI.Box(r,"Cut"); return; }

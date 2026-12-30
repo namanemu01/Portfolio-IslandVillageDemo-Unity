@@ -19,7 +19,7 @@ public sealed class CampSnapshot
     public int schemaVersion, mapVersion;
     public long revision, savedAtMs, hutStartedMs;
     public string paidPlan;
-    public bool hutComplete;
+    public bool hutComplete, pendingCelebration;
     public Resident[] residents;
     public HarvestRules.Snapshot harvest;
 }

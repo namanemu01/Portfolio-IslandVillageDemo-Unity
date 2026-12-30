@@ -23,7 +23,7 @@ public class SaveProbe : MonoBehaviour
         }
         void End(bool ok)
         {
-            Debug.Log($"PROBE {stage} site={c.HutPreview()} model={c.HutStage} complete={c.HutComplete} beds={c.Beds} wood={c.Wood} stone={c.Stone} grass={c.Grass} visible={c.IsResourceActive("T7")} idle={Idle()} ok={ok}");
+            Debug.Log($"PROBE {stage} site={c.HutPreview()} pending={c.PendingCelebration} model={c.HutStage} complete={c.HutComplete} beds={c.Beds} wood={c.Wood} stone={c.Stone} grass={c.Grass} visible={c.IsResourceActive("T7")} idle={Idle()} ok={ok}");
             Application.Quit(ok ? 0 : 2);
         }
         if (stage == "walk")
@@ -79,9 +79,17 @@ public class SaveProbe : MonoBehaviour
         {
             bool reserved = true;
             for(int x=2;x<=4;x++) for(int z=2;z<=4;z++) reserved &= !c.CanStand(new Vector2Int(x,z));
-            End(c.HutStage==5 && c.HutComplete && c.Beds==3 && !c.Building && reserved && c.CanStand(new Vector2Int(3,1)) && !c.StartHut() &&
+            End(c.PendingCelebration && c.Celebrations==0 && c.HutStage==5 && c.HutComplete && c.Beds==3 && !c.Building && reserved && c.CanStand(new Vector2Int(3,1)) && !c.StartHut() &&
                 c.Wood==3 && c.Stone==4 && c.Grass==1);
         }
+        else if (stage == "ack")
+        {
+            if (!c.PendingCelebration || !c.AcknowledgeHut() || c.AcknowledgeHut()) { End(false); yield break; }
+            yield return null;
+            yield return null;
+            End(c.Celebrations==1 && !c.PendingCelebration && c.Beds==3 && !c.SavePending);
+        }
+        else if (stage == "quiet") End(!c.PendingCelebration && c.Celebrations==0 && c.Beds==3 && c.HutComplete);
         else End(false);
     }
 }

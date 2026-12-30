@@ -8,7 +8,7 @@ public sealed class CampInput : MonoBehaviour
     Vector2 start, previous;
     bool tracking, dragged;
     bool pressedAxe, pressedBuild;
-    bool HitsBuild(Vector2 p) => camp.BuildButton.Contains(new Vector2(p.x, Screen.height-p.y)) && !HitsAxe(p);
+    bool HitsBuild(Vector2 p) => (camp.BuildButton.Contains(new Vector2(p.x, Screen.height-p.y)) || camp.Marker.Contains(new Vector2(p.x, Screen.height-p.y))) && !HitsAxe(p);
 
     public void Init(Camp owner, Camera cameraView, Transform root)
     {
@@ -81,7 +81,11 @@ public sealed class CampInput : MonoBehaviour
         tracking = false;
         if (dragged || pressedAxe != HitsAxe(point)) return;
         if (pressedBuild != HitsBuild(point)) return;
-        if (pressedBuild) camp.StartHut();
+        if (pressedBuild)
+        {
+            if (camp.PendingCelebration) camp.AcknowledgeHut();
+            else camp.StartHut();
+        }
         else if (pressedAxe) camp.Confirm();
         else camp.Select(point);
     }
