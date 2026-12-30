@@ -19,13 +19,33 @@ public sealed partial class Camp : MonoBehaviour
     string[] resourceIds;
     Vector3[] localPickPoints;
 
+    [System.Serializable]
+    public sealed class HutPlan
+    {
+        public int x, z, width, depth, doorOffset, wood;
+        public RectInt Plot => new RectInt(x,z,width,depth);
+        public Vector2Int Door => new Vector2Int(x+doorOffset,z-1);
+
+        public static HutPlan Parse(string json)
+        {
+            var plan = JsonUtility.FromJson<HutPlan>(json);
+            if (plan == null || plan.width < 3 || plan.depth < 1 ||
+                plan.x < -4 || plan.z < -3 || plan.x > 5-plan.width || plan.z > 5-plan.depth ||
+                plan.doorOffset < 1 || plan.doorOffset >= plan.width-1 || plan.wood <= 0)
+                throw new System.ArgumentException("Invalid FirstHut configuration");
+            return plan;
+        }
+    }
+
+    HutPlan hut;
+
     // SLICE demo only. A preview never reserves land or deducts materials.
     public CampGrid.Site HutPreview()
     {
-        var plot = new RectInt(2,2,3,3);
+        var plot = hut.Plot;
         foreach (var r in residents)
             if (r.nextStepMs != 0 && plot.Contains(r.next)) return CampGrid.Site.Blocked;
-        return grid.CheckHut(plot,new Vector2Int(3,1),Wood,12,
+        return grid.CheckHut(plot,hut.Door,Wood,hut.wood,
             System.Array.ConvertAll(residents,r => r.cell));
     }
 
@@ -84,6 +104,7 @@ public sealed partial class Camp : MonoBehaviour
 
     void Start()
     {
+        hut = HutPlan.Parse(Resources.Load<TextAsset>("FirstHut").text);
         var map = JsonUtility.FromJson<HarvestMap>(Resources.Load<TextAsset>("CampTrees").text);
         harvest = new HarvestRules(map, NowMs);
         foreach (var node in map.nodes)
@@ -247,7 +268,7 @@ public sealed partial class Camp : MonoBehaviour
         if (Time.time < until) GUI.Box(new Rect(8,72,340,30), notice);
         if (previewLabel == null || Time.unscaledTime >= previewAt)
         {
-            previewLabel = $"Hut (12 wood)   {HutPreview()}";
+            previewLabel = $"Hut ({hut.wood} wood)   {HutPreview()}";
             previewAt = Time.unscaledTime + .25f;
         }
         GUI.Box(new Rect(8,104,220,28), previewLabel);

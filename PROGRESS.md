@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+A4 电脑端基线 9a7c136。FirstHut.json 统一屋址、入口偏移与木材配方，HUD 读取同一配置。Unity 6000.3.28f1 临时副本 CheckCamp 45 项通过，CampCheck-10319-1475.log 第 1302 行验证改价、移址、越界、零费用与门偏移。未重跑 Windows 包。下一步开工扣料、占地、重启防重复。
+
 A4 首步 · 电脑端基线 c2e2bd6。按 SLICE 演示，屋址 X/Z 2..4，门前 (3,1)，与 T7 重叠。仅 HUD 预检，未扣款。Unity 6000.3.28f1 CheckCamp 45 项通过，CampCheck-27598-8791.log 第1298行确认 T9/S1/G1 清除后通行且射线命中 Ground、缺料和断路测试通过。Windows SaveProbe-ba0fcace28dc4d4a848dbf90e46f398d 七次启动通过，四砍 12 木 Blocked，第五次派工退出后二次读档均 15 木 Ready。未测正式美术地表和新屋址模型。下步配置化屋址、配方与开工扣料存档。
 
 电脑端基线 f70e3b8，用户已选 D（0.48），恢复开发。Unity 独立试摆两名游客依次到门，背面青点触发，详见 [实测](Tests/Evidence/Hut02/README.md)。尚未接正式入住。

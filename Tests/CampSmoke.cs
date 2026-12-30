@@ -141,6 +141,21 @@ static class CampSmoke
                 if (!c.CanStand(cell) || !Physics.Raycast(top,Vector3.down,out var ground,6) ||
                     ground.transform.name != "Ground") throw new Exception("Ground not released " + cell);
             }
+            var plan = Camp.HutPlan.Parse(Resources.Load<TextAsset>("FirstHut").text);
+            if (plan.wood != 12 || plan.Door != new Vector2Int(3,1) || !plan.Plot.Contains(new Vector2Int(2,2)))
+                throw new Exception("Demo recipe mismatch");
+            plan.wood = 7;
+            plan.x = -3;
+            plan = Camp.HutPlan.Parse(JsonUtility.ToJson(plan));
+            if (plan.wood != 7 || plan.Door.x != -2) throw new Exception("Recipe override failed");
+            foreach (var invalid in new Action[]{()=>plan.x=4, ()=>plan.wood=0, ()=>plan.doorOffset=0})
+            {
+                plan = Camp.HutPlan.Parse(Resources.Load<TextAsset>("FirstHut").text);
+                invalid();
+                try { Camp.HutPlan.Parse(JsonUtility.ToJson(plan)); throw new Exception("Bad plan accepted"); }
+                catch (ArgumentException) { }
+            }
+            Debug.Log("Hut configuration passed");
             var siteGrid = new CampGrid();
             var plot = new RectInt(2,2,3,3);
             var door = new Vector2Int(3,1);
