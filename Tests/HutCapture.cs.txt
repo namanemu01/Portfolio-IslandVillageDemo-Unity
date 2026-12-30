@@ -1,0 +1,79 @@
+            var hut = new GameObject("Hut02").transform;
+            hut.position = new Vector3(-1,0,3.28f);
+            hut.localScale = Vector3.one*.60f;
+            var groups = new Transform[5];
+            for(int i=0;i<5;i++){
+                groups[i]=new GameObject("Stage"+(i+1)).transform;
+                groups[i].SetParent(hut,false);
+            }
+            int triangles=0;
+            using(var reader=new BinaryReader(File.OpenRead("hut.bin")))
+            while(reader.BaseStream.Position<reader.BaseStream.Length){
+                var part=new GameObject("Part");
+                part.transform.SetParent(groups[reader.ReadInt32()],false);
+                var color=new Color(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle()).gamma;
+                var vertices=new Vector3[reader.ReadInt32()];
+                var indices=new int[reader.ReadInt32()];
+                for(int i=0;i<vertices.Length;i++)
+                    vertices[i]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());
+                for(int i=0;i<indices.Length;i++) indices[indices.Length-1-i]=reader.ReadInt32();
+                var mesh=new Mesh {vertices=vertices,triangles=indices};
+                mesh.RecalculateNormals();
+                part.AddComponent<MeshFilter>().sharedMesh=mesh;
+                var mat=new Material(Shader.Find("Standard")){color=color};
+                mat.SetFloat("_Glossiness",0);
+                part.AddComponent<MeshRenderer>().sharedMaterial=mat;
+                part.AddComponent<MeshCollider>().sharedMesh=mesh;
+                triangles+=indices.Length/3;
+            }
+            Physics.SyncTransforms();
+            var bounds=new Bounds(hut.position,Vector3.zero);
+            foreach(var r in hut.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(r.bounds);
+            Debug.Log($"HUT triangles={triangles} min={bounds.min:F3} max={bounds.max:F3}");
+            if(bounds.min.z < 1.5f || bounds.max.z > 4.5f || bounds.min.x < -2.5f || bounds.max.x > .5f)
+                throw new System.Exception("Outside footprint");
+            var grid=new CampGrid();
+            grid.SetBlocked(Vector2Int.zero,true);
+            var map=JsonUtility.FromJson<Island.Domain.Gathering.HarvestMap>(Resources.Load<TextAsset>("CampTrees").text);
+            foreach(var n in map.nodes) grid.SetBlocked(new Vector2Int(n.x,n.z),true);
+            for(int x=-2;x<=0;x++)for(int z=2;z<=4;z++){
+                var cell=new Vector2Int(x,z);
+                if(!grid.CanStand(cell))throw new System.Exception("Overlap");
+                grid.SetBlocked(cell,true);
+            }
+            var door=new Vector2Int(-1,1);
+            var point=new Vector3(-1,.6f,1);
+            if(!grid.CanStand(door)||Physics.CheckCapsule(point-Vector3.up*.25f,point+Vector3.up*.25f,.25f))
+                throw new System.Exception("Door occupied");
+            foreach(int z in new[]{-1,1}){
+                var path=grid.Route(new Vector2Int(-2,z),new Vector2Int(-1,2));
+                if(path==null||path.Count==0||path[path.Count-1]!=door)throw new System.Exception("Door unreachable");
+                Debug.Log($"HUT start=-2,{z} steps={path.Count} door={door}");
+            }
+            camp.transform.Find("Tourist 2").position=point;
+            Physics.SyncTransforms();
+            camera.targetTexture=new RenderTexture(1280,720,24);
+            var frame=new Texture2D(1280,720,TextureFormat.RGB24,false);
+            foreach(int angle in new[]{0,90,180,270,360}){
+                bool close=angle==360;
+                camera.transform.parent.rotation=Quaternion.Euler(0,angle,0);
+                camera.transform.parent.position=close?new Vector3(-1,0,4.1f):Vector3.zero;
+                camera.orthographicSize=close?2.9f:5;
+                camera.Render();
+                RenderTexture.active=camera.targetTexture;
+                frame.ReadPixels(new Rect(0,0,1280,720),0,0);
+                File.WriteAllBytes("Logs/hut-"+angle+".png",frame.EncodeToPNG());
+                foreach(var id in new[]{"door","T7","T8","T9","S1","G1"}){
+                    var p=id=="door"?point:camp.PickPoint(id);
+                    var ray=camera.ScreenPointToRay(camera.WorldToScreenPoint(p));
+                    foreach(var hit in Physics.RaycastAll(ray,Vector3.Distance(ray.origin,p)))
+                        if(hit.transform.IsChildOf(hut)){Debug.Log($"HUT blocked {angle} {id}");break;}
+                }
+            }
+            RenderTexture.active=null;
+            camera.targetTexture=null;
+            EditorApplication.Exit(0);
+        }
+        catch(System.Exception e){Debug.LogException(e);EditorApplication.Exit(1);}
+    }
+}
