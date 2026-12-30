@@ -7,7 +7,8 @@ public sealed class CampInput : MonoBehaviour
     Transform pivot;
     Vector2 start, previous;
     bool tracking, dragged;
-    bool pressedAxe;
+    bool pressedAxe, pressedBuild;
+    bool HitsBuild(Vector2 p) => camp.BuildButton.Contains(new Vector2(p.x, Screen.height-p.y)) && !HitsAxe(p);
 
     public void Init(Camp owner, Camera cameraView, Transform root)
     {
@@ -65,6 +66,7 @@ public sealed class CampInput : MonoBehaviour
             dragged = false;
             start = previous = point;
             pressedAxe = HitsAxe(point);
+            pressedBuild = HitsBuild(point);
         }
         if (!tracking) return;
         dragged |= (point-start).magnitude > Mathf.Max(6,Screen.height*.012f);
@@ -78,7 +80,9 @@ public sealed class CampInput : MonoBehaviour
         if (!up) return;
         tracking = false;
         if (dragged || pressedAxe != HitsAxe(point)) return;
-        if (pressedAxe) camp.Confirm();
+        if (pressedBuild != HitsBuild(point)) return;
+        if (pressedBuild) camp.StartHut();
+        else if (pressedAxe) camp.Confirm();
         else camp.Select(point);
     }
 }

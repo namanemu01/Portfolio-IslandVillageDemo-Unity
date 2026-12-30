@@ -63,6 +63,25 @@ public class SaveProbe : MonoBehaviour
         }
         else if (stage == "verify") End(c.Wood == 15 && c.Stone == 4 && c.Grass == 1 &&
             !c.IsResourceActive("T7") && !c.IsResourceActive("S1") && !c.IsResourceActive("G1") && Idle());
+        else if (stage == "start")
+        {
+            var dir = System.IO.Path.Combine(Application.persistentDataPath,"IslandVillage","Player");
+            using (System.IO.File.OpenRead(System.IO.Path.Combine(dir,"camp-0.json")))
+            using (System.IO.File.OpenRead(System.IO.Path.Combine(dir,"camp-1.json")))
+            {
+                if (!c.StartHut() || !c.SavePending || c.StartHut() || c.Wood!=3)
+                { End(false); yield break; }
+            }
+            yield return new WaitForSecondsRealtime(4);
+            End(!c.SavePending && c.Building && c.Wood==3 && !c.StartHut());
+        }
+        else if (stage == "restart")
+        {
+            bool reserved = true;
+            for(int x=2;x<=4;x++) for(int z=2;z<=4;z++) reserved &= !c.CanStand(new Vector2Int(x,z));
+            End(c.Building && reserved && c.CanStand(new Vector2Int(3,1)) && !c.StartHut() &&
+                c.Wood==3 && c.Stone==4 && c.Grass==1);
+        }
         else End(false);
     }
 }

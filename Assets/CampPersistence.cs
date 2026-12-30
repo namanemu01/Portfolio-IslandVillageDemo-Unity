@@ -40,6 +40,17 @@ public sealed partial class Camp
             if (state.job != 0 && Array.IndexOf(workerIds, state.worker) < 0)
                 throw new InvalidDataException("Unknown worker");
         }
+        if (data.hutStartedMs < 0 || (data.hutStartedMs > 0) != !string.IsNullOrEmpty(data.paidPlan))
+            throw new InvalidDataException("Invalid construction record");
+        if (data.hutStartedMs > 0)
+        {
+            var plan = HutPlan.Parse(data.paidPlan);
+            foreach (var cell in plan.Plot.allPositionsWithin)
+            {
+                if (!cells.CanStand(cell)) throw new InvalidDataException("Occupied hut plot");
+                cells.SetBlocked(cell,true);
+            }
+        }
         foreach (var id in workerIds)
         {
             int index = Array.FindIndex(data.residents, r => r.id == id);
@@ -75,6 +86,12 @@ public sealed partial class Camp
             }
             for (int i=0; i<trees.Length; i++)
                 if (!harvest.Occupied(resourceIds[i])) ClearTree(i);
+            if (data != null && data.hutStartedMs > 0)
+            {
+                hutStartedMs = data.hutStartedMs;
+                hut = HutPlan.Parse(data.paidPlan);
+                ReserveHut();
+            }
             if (store.Recovered) saveStatus = "Recovered previous save";
             ready = true;
             if (data == null) Commit();
@@ -101,6 +118,7 @@ public sealed partial class Camp
         try
         {
             store.Save(new CampSnapshot {
+                hutStartedMs = hutStartedMs, paidPlan = Building ? JsonUtility.ToJson(hut) : null,
                 savedAtMs = NowMs(), residents = residents, harvest = harvest.Capture()
             });
             if (dirty) saveStatus = null;

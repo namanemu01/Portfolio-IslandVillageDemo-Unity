@@ -111,6 +111,13 @@ namespace Island.Domain.Gathering
             return true;
         }
 
+        public bool TrySpendWood(int amount)
+        {
+            if (amount <= 0 || Wood < amount) return false;
+            Wood -= amount;
+            return true;
+        }
+
         public Snapshot Capture() => new Snapshot {
             wood = Wood, stone = Stone, grass = Grass, lastJob = lastJob, trees = new List<State>(trees.Values).ToArray()
         };

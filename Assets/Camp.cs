@@ -38,15 +38,67 @@ public sealed partial class Camp : MonoBehaviour
     }
 
     HutPlan hut;
+    long hutStartedMs;
+    public bool Building => hutStartedMs > 0;
+    public bool SavePending => dirty;
+    public Rect BuildButton => new Rect(8,104,220,28);
+
+    public bool StartHut()
+    {
+        // Recheck live state even if the cached HUD still says Ready.
+        if (!ready || dirty || Building || Preview(out var positions)!=CampGrid.Site.Ready ||
+            !harvest.TrySpendWood(hut.wood)) return false;
+        for (int i=0;i<positions.Length;i++)
+        {
+            if (residents[i].cell == positions[i]) continue;
+            residents[i].cell = positions[i];
+            workers[i].position = Position(positions[i]);
+        }
+        hutStartedMs = NowMs();
+        ReserveHut();
+        Commit();
+        return true;
+    }
+
+    void ReserveHut()
+    {
+        foreach (var cell in hut.Plot.allPositionsWithin) grid.SetBlocked(cell,true);
+        var center = hut.Plot.center;
+        var deck = Shape("Construction",PrimitiveType.Cube,new Vector3(center.x-.5f,.06f,center.y-.5f),
+            new Vector3(hut.width-.1f,.12f,hut.depth-.1f),Paint("AD7944"));
+        deck.GetComponent<Collider>().enabled = false;
+        previewLabel = null;
+    }
 
     // SLICE demo only. A preview never reserves land or deducts materials.
-    public CampGrid.Site HutPreview()
+    public CampGrid.Site HutPreview() => Preview(out _);
+
+    CampGrid.Site Preview(out Vector2Int[] positions)
     {
         var plot = hut.Plot;
-        foreach (var r in residents)
+        positions = System.Array.ConvertAll(residents,r => r.cell);
+        for (int i=0;i<residents.Length;i++)
+        {
+            var r = residents[i];
             if (r.nextStepMs != 0 && plot.Contains(r.next)) return CampGrid.Site.Blocked;
-        return grid.CheckHut(plot,hut.Door,Wood,hut.wood,
-            System.Array.ConvertAll(residents,r => r.cell));
+            if (!plot.Contains(r.cell)) continue;
+            if (TargetOf(i)!=null) return CampGrid.Site.Blocked;
+            // Reserve a distinct free perimeter cell for each idle resident before charging.
+            var best = int.MaxValue;
+            foreach (var cell in plot.allPositionsWithin)
+            foreach (var step in new[]{Vector2Int.left,Vector2Int.down,Vector2Int.right,Vector2Int.up})
+            {
+                var exit = cell+step;
+                int distance = (exit-r.cell).sqrMagnitude;
+                if (plot.Contains(exit) || !grid.CanStand(exit) || distance>=best ||
+                    System.Array.IndexOf(positions,exit)>=0 ||
+                    System.Array.Exists(residents, other => other.nextStepMs!=0 && other.next==exit)) continue;
+                positions[i]=exit;
+                best=distance;
+            }
+            if (best==int.MaxValue) return CampGrid.Site.Blocked;
+        }
+        return grid.CheckHut(plot,hut.Door,Wood,hut.wood,positions);
     }
 
     public bool CanStand(Vector2Int cell) => grid.CanStand(cell);
@@ -268,10 +320,12 @@ public sealed partial class Camp : MonoBehaviour
         if (Time.time < until) GUI.Box(new Rect(8,72,340,30), notice);
         if (previewLabel == null || Time.unscaledTime >= previewAt)
         {
-            previewLabel = $"Hut ({hut.wood} wood)   {HutPreview()}";
+            var site = HutPreview();
+            previewLabel = Building ? "Hut under construction" :
+                site == CampGrid.Site.Ready ? $"Build hut (-{hut.wood} wood)" : $"Hut ({hut.wood} wood)   {site}";
             previewAt = Time.unscaledTime + .25f;
         }
-        GUI.Box(new Rect(8,104,220,28), previewLabel);
+        GUI.Box(BuildButton, previewLabel);
         if (selected < 0) return;
         Rect r = Axe;
         if (harvest.IsGrass(resourceIds[selected])) { GUI.Box(r,"Cut"); return; }

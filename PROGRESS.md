@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+A4 电脑端 c270bd5 后实现开工。CampInput → StartHut → TrySpendWood → ReserveHut → Commit。Schema 2 保存开工时间和已付配方，读档只恢复占地。首次双击测试发现 R2 停在 (2,3) 阻挡，改为开工前预留周边空格并即时让位。Unity 6000.3.28f1 CampCheck-12762-13123.log 第1290行双击 33→21，45 项通过。Windows SaveProbe-ae6f145c6633485188de385061fcb9d1 十次启动，锁档失败后自动重试，15→3，两次重启仍为 3 木 4 石 1 草，九格占用，入口可走。灰盒地台，无让位动画、完工、床位和真机实测。下一步施工进度与离线完工。
+
 A4 电脑端基线 9a7c136。FirstHut.json 统一屋址、入口偏移与木材配方，HUD 读取同一配置。Unity 6000.3.28f1 临时副本 CheckCamp 45 项通过，CampCheck-10319-1475.log 第 1302 行验证改价、移址、越界、零费用与门偏移。未重跑 Windows 包。下一步开工扣料、占地、重启防重复。
 
 A4 首步 · 电脑端基线 c2e2bd6。按 SLICE 演示，屋址 X/Z 2..4，门前 (3,1)，与 T7 重叠。仅 HUD 预检，未扣款。Unity 6000.3.28f1 CheckCamp 45 项通过，CampCheck-27598-8791.log 第1298行确认 T9/S1/G1 清除后通行且射线命中 Ground、缺料和断路测试通过。Windows SaveProbe-ba0fcace28dc4d4a848dbf90e46f398d 七次启动通过，四砍 12 木 Blocked，第五次派工退出后二次读档均 15 木 Ready。未测正式美术地表和新屋址模型。下步配置化屋址、配方与开工扣料存档。

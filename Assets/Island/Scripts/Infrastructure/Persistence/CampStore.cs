@@ -17,7 +17,8 @@ public sealed class CampSnapshot
     }
 
     public int schemaVersion, mapVersion;
-    public long revision, savedAtMs;
+    public long revision, savedAtMs, hutStartedMs;
+    public string paidPlan;
     public Resident[] residents;
     public HarvestRules.Snapshot harvest;
 }
@@ -31,7 +32,7 @@ public sealed class CampStore
         public string payload, checksum;
     }
 
-    public const int Schema = 1, MapVersion = 3;
+    public const int Schema = 2, MapVersion = 3;
     readonly string directory;
     int current = -1;
     long revision;
@@ -54,6 +55,12 @@ public sealed class CampStore
             throw new InvalidDataException("Incomplete save");
         var state = JsonUtility.FromJson<CampSnapshot>(envelope.payload);
         if (state == null) throw new InvalidDataException("Missing save data");
+        if (state.schemaVersion == 1)
+        {
+            state.schemaVersion = Schema;
+            state.hutStartedMs = 0;
+            state.paidPlan = null;
+        }
         if (state.schemaVersion == Schema && state.mapVersion == 1)
         {
             // The old permanent obstacle at (1,1) becomes S1. No resident can occupy it.

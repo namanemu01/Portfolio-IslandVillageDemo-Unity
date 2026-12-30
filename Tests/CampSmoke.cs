@@ -94,7 +94,7 @@ static class CampSmoke
                 Check(path.Count==3 && !path.Contains(Vector2Int.one),"rock detour");
                 phase++;
             }
-            if (Time.time>45) throw new Exception("timeout");
+            if (Time.time>65) throw new Exception("timeout");
             if (Time.time<7 || c.TargetOf(0)!=null || c.TargetOf(1)!=null) return;
             if (phase==1) {
                 Check(c.Wood==6,"no queue");
@@ -133,6 +133,18 @@ static class CampSmoke
                 phase++;
                 return;
             }
+            if (c.IsResourceActive("T7"))
+            {
+                if (c.StartHut()) throw new Exception("Built on a tree");
+                Send("T7");
+                return;
+            }
+            var button = new Vector2(c.BuildButton.center.x,Screen.height-c.BuildButton.center.y);
+            Tap(button);
+            Tap(button);
+            if (!c.Building || c.Wood!=21 || c.SavePending || c.CanStand(new Vector2Int(2,2)))
+                throw new Exception("Build button did not charge exactly once");
+            Debug.Log("Hut double tap passed");
             Check(c.Grass==1 && c.Wood==21 && c.Stone==4 && !c.IsResourceActive("G1"),"grass cleared");
             Physics.SyncTransforms();
             foreach (var cell in new[]{new Vector2Int(-3,3),Vector2Int.one,new Vector2Int(-1,-3)})
