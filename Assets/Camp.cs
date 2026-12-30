@@ -19,6 +19,21 @@ public sealed partial class Camp : MonoBehaviour
     string[] resourceIds;
     Vector3[] localPickPoints;
 
+    // SLICE demo only. A preview never reserves land or deducts materials.
+    public CampGrid.Site HutPreview()
+    {
+        var plot = new RectInt(2,2,3,3);
+        foreach (var r in residents)
+            if (r.nextStepMs != 0 && plot.Contains(r.next)) return CampGrid.Site.Blocked;
+        return grid.CheckHut(plot,new Vector2Int(3,1),Wood,12,
+            System.Array.ConvertAll(residents,r => r.cell));
+    }
+
+    public bool CanStand(Vector2Int cell) => grid.CanStand(cell);
+
+    float previewAt;
+    string previewLabel;
+
     public int Grass => harvest.Grass;
     public int Stone => harvest.Stone;
     public int Wood => harvest.Wood;
@@ -230,6 +245,12 @@ public sealed partial class Camp : MonoBehaviour
         string Status(int id) => TargetOf(id) ?? "Idle";
         GUI.Box(new Rect(8,40,200,28), $"Yellow: {Status(0)}     Blue: {Status(1)}");
         if (Time.time < until) GUI.Box(new Rect(8,72,340,30), notice);
+        if (previewLabel == null || Time.unscaledTime >= previewAt)
+        {
+            previewLabel = $"Hut (12 wood)   {HutPreview()}";
+            previewAt = Time.unscaledTime + .25f;
+        }
+        GUI.Box(new Rect(8,104,220,28), previewLabel);
         if (selected < 0) return;
         Rect r = Axe;
         if (harvest.IsGrass(resourceIds[selected])) { GUI.Box(r,"Cut"); return; }

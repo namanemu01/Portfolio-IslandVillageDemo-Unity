@@ -134,6 +134,24 @@ static class CampSmoke
                 return;
             }
             Check(c.Grass==1 && c.Wood==21 && c.Stone==4 && !c.IsResourceActive("G1"),"grass cleared");
+            Physics.SyncTransforms();
+            foreach (var cell in new[]{new Vector2Int(-3,3),Vector2Int.one,new Vector2Int(-1,-3)})
+            {
+                var top = new Vector3(cell.x,5,cell.y);
+                if (!c.CanStand(cell) || !Physics.Raycast(top,Vector3.down,out var ground,6) ||
+                    ground.transform.name != "Ground") throw new Exception("Ground not released " + cell);
+            }
+            var siteGrid = new CampGrid();
+            var plot = new RectInt(2,2,3,3);
+            var door = new Vector2Int(3,1);
+            var starts = new[]{Vector2Int.zero};
+            CampGrid.Site Preview(int wood) => siteGrid.CheckHut(plot,door,wood,12,starts);
+            if (Preview(9)!=CampGrid.Site.NeedWood || Preview(12)!=CampGrid.Site.Ready ||
+                !siteGrid.CanStand(new Vector2Int(2,2))) throw new Exception("Preview mutated plot");
+            foreach(var offset in new[]{Vector2Int.left,Vector2Int.right,Vector2Int.down})
+                siteGrid.SetBlocked(door+offset,true);
+            if (Preview(15)!=CampGrid.Site.NoAccess) throw new Exception("Isolated door");
+            Debug.Log("Ground and hut preview passed");
             EditorApplication.Exit(0);
         } catch(Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
     }

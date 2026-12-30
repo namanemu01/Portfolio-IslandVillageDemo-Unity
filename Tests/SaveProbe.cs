@@ -23,7 +23,7 @@ public class SaveProbe : MonoBehaviour
         }
         void End(bool ok)
         {
-            Debug.Log($"PROBE {stage} wood={c.Wood} stone={c.Stone} grass={c.Grass} visible={c.IsResourceActive("T7")} idle={Idle()} ok={ok}");
+            Debug.Log($"PROBE {stage} site={c.HutPreview()} wood={c.Wood} stone={c.Stone} grass={c.Grass} visible={c.IsResourceActive("T7")} idle={Idle()} ok={ok}");
             Application.Quit(ok ? 0 : 2);
         }
         if (stage == "walk")
@@ -42,7 +42,7 @@ public class SaveProbe : MonoBehaviour
                 var deadline = Time.realtimeSinceStartup + 6;
                 while (!Idle() && Time.realtimeSinceStartup < deadline) yield return null;
             }
-            End(c.Wood == 12 && c.IsResourceActive("T7") && Idle());
+            End(c.Wood == 12 && c.IsResourceActive("T7") && Idle() && c.HutPreview()==CampGrid.Site.Blocked);
         }
         else if (stage == "five")
         {
@@ -50,7 +50,7 @@ public class SaveProbe : MonoBehaviour
             Send();
             End(c.Wood == 12 && !Idle());
         }
-        else if (stage == "read") End(c.Wood == 15 && !c.IsResourceActive("T7") && Idle());
+        else if (stage == "read") End(c.Wood == 15 && !c.IsResourceActive("T7") && Idle() && c.HutPreview()==CampGrid.Site.Ready && c.CanStand(new Vector2Int(2,2)));
         else if (stage == "gather")
         {
             foreach (var id in new[]{"S1","S1","G1"})

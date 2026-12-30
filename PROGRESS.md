@@ -2,7 +2,9 @@
 
 ## 当前交接
 
-电脑端基线 f70e3b8，用户已选 D（0.48），恢复开发。Unity 独立试摆两名游客依次到门，背面青点触发，详见 [实测](Tests/Evidence/Hut02/README.md)。下步核对清除后地表与 A4 放置规则。尚未接正式入住。
+A4 首步 · 电脑端基线 c2e2bd6。按 SLICE 演示，屋址 X/Z 2..4，门前 (3,1)，与 T7 重叠。仅 HUD 预检，未扣款。Unity 6000.3.28f1 CheckCamp 45 项通过，CampCheck-27598-8791.log 第1298行确认 T9/S1/G1 清除后通行且射线命中 Ground、缺料和断路测试通过。Windows SaveProbe-ba0fcace28dc4d4a848dbf90e46f398d 七次启动通过，四砍 12 木 Blocked，第五次派工退出后二次读档均 15 木 Ready。未测正式美术地表和新屋址模型。下步配置化屋址、配方与开工扣料存档。
+
+电脑端基线 f70e3b8，用户已选 D（0.48），恢复开发。Unity 独立试摆两名游客依次到门，背面青点触发，详见 [实测](Tests/Evidence/Hut02/README.md)。尚未接正式入住。
 
 电脑端 fe91b8d 完成 [Hut02 隔离试摆](Tests/Evidence/Hut02/README.md)。3×3 占地、入口胶囊和两条路径通过。早期基准，已由 D 取代。
 
