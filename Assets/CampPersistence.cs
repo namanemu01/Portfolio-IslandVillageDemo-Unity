@@ -33,7 +33,6 @@ public sealed partial class Camp
         var rules = HarvestRules.Restore(map, NowMs, data.harvest);
         var cells = new CampGrid();
         cells.SetBlocked(Vector2Int.zero, true);
-        cells.SetBlocked(Vector2Int.one, true);
         foreach (var node in map.nodes)
         {
             if (rules.Occupied(node.id)) cells.SetBlocked(new Vector2Int(node.x,node.z), true);

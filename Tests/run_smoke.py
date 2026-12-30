@@ -38,8 +38,8 @@ def main():
             raise SystemExit("FAIL: Unity timeout after 20 minutes")
         lines = log.read_text(encoding="utf-8", errors="replace").splitlines() if log.exists() else []
         checks = [line.strip() for line in lines if line.startswith("PASS ")]
-        if (result.returncode or len(checks) != 43 or
-                checks[0] != "PASS harvest 31 rows and concurrent jobs" or checks[-1] != "PASS fifth cut"):
+        if (result.returncode or len(checks) != 44 or
+                checks[0] != "PASS harvest 31 rows and concurrent jobs" or checks[-1] != "PASS stone depleted"):
             raise SystemExit(f"FAIL: exit={result.returncode}, check log for harvest and camp checks")
         print("PASS: camp regression")
 

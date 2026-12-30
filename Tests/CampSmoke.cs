@@ -94,7 +94,7 @@ static class CampSmoke
                 Check(path.Count==3 && !path.Contains(Vector2Int.one),"rock detour");
                 phase++;
             }
-            if (Time.time>30) throw new Exception("timeout");
+            if (Time.time>45) throw new Exception("timeout");
             if (Time.time<7 || c.TargetOf(0)!=null || c.TargetOf(1)!=null) return;
             if (phase==1) {
                 Check(c.Wood==6,"no queue");
@@ -115,7 +115,17 @@ static class CampSmoke
                 Check(c.TargetOf(0)=="T9" || c.TargetOf(1)=="T9","retry");
                 return;
             }
-            Check(c.Wood==21 && !c.IsResourceActive("T9"),"fifth cut");
+            if (phase == 3) Check(c.Wood==21 && !c.IsResourceActive("T9"),"fifth cut");
+            if (phase < 5)
+            {
+                if (!c.IsResourceActive("S1") || c.Stone != (phase-3)*2) throw new Exception("Stone progress");
+                Tap(Pick("S1"));
+                Tap(new Vector2(c.Axe.center.x, Screen.height - c.Axe.center.y));
+                if (c.TargetOf(0)!="S1" && c.TargetOf(1)!="S1") throw new Exception("Mining dispatch");
+                phase++;
+                return;
+            }
+            Check(c.Stone==4 && c.Wood==21 && !c.IsResourceActive("S1"),"stone depleted");
             EditorApplication.Exit(0);
         } catch(Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
     }

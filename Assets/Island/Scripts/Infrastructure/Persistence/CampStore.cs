@@ -31,7 +31,7 @@ public sealed class CampStore
         public string payload, checksum;
     }
 
-    public const int Schema = 1, MapVersion = 1;
+    public const int Schema = 1, MapVersion = 2;
     readonly string directory;
     int current = -1;
     long revision;
@@ -54,6 +54,17 @@ public sealed class CampStore
             throw new InvalidDataException("Incomplete save");
         var state = JsonUtility.FromJson<CampSnapshot>(envelope.payload);
         if (state == null) throw new InvalidDataException("Missing save data");
+        if (state.schemaVersion == Schema && state.mapVersion == 1)
+        {
+            // The old permanent obstacle at (1,1) becomes S1. No resident can occupy it.
+            var old = state.harvest;
+            if (old?.trees == null || old.trees.Length != 3 || old.stone != 0 ||
+                Array.Exists(old.trees, t => t.id != "T7" && t.id != "T8" && t.id != "T9"))
+                throw new InvalidDataException("Invalid v1 map");
+            Array.Resize(ref old.trees, 4);
+            old.trees[3] = new HarvestRules.State { id = "S1", limit = 2 };
+            state.mapVersion = MapVersion;
+        }
         if (state.schemaVersion != Schema || state.mapVersion != MapVersion)
             throw new NotSupportedException("Unknown save or map version");
         if (state.revision <= 0 || state.savedAtMs <= 0)

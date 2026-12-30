@@ -35,6 +35,7 @@ namespace Island.Domain.Gathering
         public int Stone { get; private set; }
         public int Wood { get; private set; }
         public State Read(string id) => trees[id];
+        public bool IsRock(string id) => types[id].stone > 0;
         public bool Occupied(string id) => trees[id].cuts < trees[id].limit;
         public string TargetOf(string worker) => assignments.TryGetValue(worker, out var id) ? id : null;
 

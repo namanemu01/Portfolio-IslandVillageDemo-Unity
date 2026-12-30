@@ -69,6 +69,29 @@ static class SaveCases
         Require(new CampStore(folder+"-retry").Load(Validate).revision == 2);
         Debug.Log("PASS failed write retry");
 
+        var legacy = Capture();
+        legacy.schemaVersion = 1;
+        legacy.mapVersion = 1;
+        legacy.revision = 4;
+        legacy.harvest.wood = 9;
+        legacy.harvest.trees = Array.FindAll(legacy.harvest.trees, t => t.id != "S1");
+        var envelope = new FutureFile { payload = JsonUtility.ToJson(legacy) };
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+            envelope.checksum = Convert.ToBase64String(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(envelope.payload)));
+        var legacyFolder = folder + "-v1";
+        Directory.CreateDirectory(legacyFolder);
+        var legacyPath = Path.Combine(legacyFolder,"camp-0.json");
+        File.WriteAllText(legacyPath, JsonUtility.ToJson(envelope));
+        var upgraded = new CampStore(legacyFolder);
+        var migrated = upgraded.Load(Validate);
+        var restored = HarvestRules.Restore(map, () => 1000L, migrated.harvest);
+        Require(restored.Wood == 9 && restored.Stone == 0 && restored.Occupied("S1") &&
+            restored.Read("T7").job == legacy.harvest.trees[0].job);
+        upgraded.Save(migrated);
+        Require(new CampStore(legacyFolder).Load(Validate).revision == 5 &&
+            File.ReadAllText(legacyPath) == JsonUtility.ToJson(envelope));
+        Debug.Log("Migration v1 passed");
+
         // Simulate an intact newer version alongside an older readable backup.
         var future = Capture();
         future.schemaVersion = CampStore.Schema + 1;

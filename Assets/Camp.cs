@@ -19,6 +19,7 @@ public sealed partial class Camp : MonoBehaviour
     string[] resourceIds;
     Vector3[] localPickPoints;
 
+    public int Stone => harvest.Stone;
     public int Wood => harvest.Wood;
     public string LastNotice => notice;
     public string TargetOf(int worker) => harvest.TargetOf(workerIds[worker]);
@@ -72,7 +73,7 @@ public sealed partial class Camp : MonoBehaviour
         foreach (var node in map.nodes)
         {
             if (node.x < -4 || node.x > 4 || node.z < -4 || node.z > 4 ||
-                (node.x == 0 && node.z == 0) || (node.x == 1 && node.z == 1) ||
+                (node.x == 0 && node.z == 0) ||
                 (node.x == -2 && Mathf.Abs(node.z) == 1))
                 throw new System.ArgumentException("Invalid camp cell for " + node.id);
         }
@@ -104,11 +105,9 @@ public sealed partial class Camp : MonoBehaviour
         var straw = Paint("F2CD81");
         foreach (int z in new[]{-1,1})
             Shape("Mat", PrimitiveType.Cube, new Vector3(-2,.05f,z), new Vector3(.8f,.1f,1.6f), straw);
-        Shape("Rock", PrimitiveType.Cube, new Vector3(1,.4f,1), new Vector3(.9f,.8f,.9f), Paint("758598"));
         workers[0] = Shape("Tourist 1", PrimitiveType.Capsule, new Vector3(-2,.6f,-1), Vector3.one*.5f, Paint("FFCE36"));
         workers[1] = Shape("Tourist 2", PrimitiveType.Capsule, new Vector3(-2,.6f,1), Vector3.one*.5f, Paint("486CDA"));
         grid.SetBlocked(Vector2Int.zero, true);
-        grid.SetBlocked(Vector2Int.one, true);
         for (int i = 0; i < map.nodes.Length; i++) Tree(i, map.nodes[i].x, map.nodes[i].z);
         OpenCamp(map);
         if (!ready) return;
@@ -117,6 +116,13 @@ public sealed partial class Camp : MonoBehaviour
 
     void Tree(int index, int x, int z)
     {
+        if (harvest.IsRock(resourceIds[index]))
+        {
+            trees[index] = Shape(resourceIds[index], PrimitiveType.Cube, new Vector3(x,.4f,z),
+                new Vector3(.9f,.8f,.9f), Paint("758598"));
+            grid.SetBlocked(new Vector2Int(x,z), true);
+            return;
+        }
         var trunk = Shape(resourceIds[index], PrimitiveType.Cylinder, new Vector3(x,.6f,z),
             new Vector3(.4f,.6f,.4f), bark);
         var crown = Shape("Crown", PrimitiveType.Sphere, new Vector3(x,1.55f,z), Vector3.one*1.45f, leaf);
@@ -140,7 +146,7 @@ public sealed partial class Camp : MonoBehaviour
         get
         {
             if (selected < 0) return Rect.zero;
-            var p = view.WorldToScreenPoint(trees[selected].position + Vector3.up*1.7f);
+            var p = view.WorldToScreenPoint(trees[selected].position + Vector3.up*(harvest.IsRock(resourceIds[selected]) ? .55f : 1.7f));
             float s = Mathf.Clamp(Screen.height*.1f,48,112);
             // Keep the bottom center on the tree. The viewport clips any overflow.
             return new Rect(p.x-s/2, Screen.height-p.y-s, s, s);
@@ -196,13 +202,13 @@ public sealed partial class Camp : MonoBehaviour
     {
         if (saveStatus != null) GUI.Box(new Rect(8,110,440,30),saveStatus);
         if (!ready) return;
-        string resources = $"Wood {Wood}";
+        string resources = $"Wood {Wood}    Stone {Stone}";
         foreach (string key in resourceIds)
         {
             var state = harvest.Read(key);
             resources += $"    {key} {state.cuts}/{state.limit}";
         }
-        GUI.Box(new Rect(8,8,Mathf.Max(285, 80 + 68 * resourceIds.Length),30), resources);
+        GUI.Box(new Rect(8,8,Mathf.Max(285, 140 + 68 * resourceIds.Length),30), resources);
         string Status(int id) => TargetOf(id) ?? "Idle";
         GUI.Box(new Rect(8,40,200,28), $"Yellow: {Status(0)}     Blue: {Status(1)}");
         if (Time.time < until) GUI.Box(new Rect(8,72,340,30), notice);
@@ -214,7 +220,7 @@ public sealed partial class Camp : MonoBehaviour
         GUI.color = new Color(.92f,.61f,.28f);
         GUI.DrawTexture(new Rect(r.x+r.width*.45f,r.y+r.height*.14f,r.width*.1f,r.height*.74f),Texture2D.whiteTexture);
         GUI.color = Color.white;
-        GUI.DrawTexture(new Rect(r.x+r.width*.24f,r.y+r.height*.18f,r.width*.53f,r.height*.27f),Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(r.x+r.width*.24f,r.y+r.height*.18f,r.width*.53f,r.height*(harvest.IsRock(resourceIds[selected]) ? .12f : .27f)),Texture2D.whiteTexture);
         GUI.matrix = matrix;
     }
 }
