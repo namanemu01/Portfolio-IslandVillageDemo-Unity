@@ -221,6 +221,7 @@ public sealed partial class Camp
             workers[i].position = r.nextStepMs == 0 ? Position(r.cell) :
                 Vector3.Lerp(Position(r.cell), Position(r.next), 1f-(r.nextStepMs-now)/(float)StepMs);
         }
+        ShowConstruction(now);
         if (changed) Commit();
     }
 }

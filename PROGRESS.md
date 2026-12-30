@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+电脑端基线 e9c361e，Hut02 D 版 0.48 已接正式运行时。[五阶段截图](Tests/Evidence/Build01/README.md)。Unity 6000.3.28f1 CampCheck-17565-29852.log 五阶段可见性及 45 项通过。SaveProbe-fa1e2f6ea2604616b69b56dfc69e29f5 十次启动通过，第二阶段退出，两次重启均第五阶段、3 床、3 木。未验真机。下一步在线反馈与离线待领取提示（床位已自动生效）。
+
 A4 电脑端基线 655ca86。FirstHut 暂用 10 秒，旧施工配方缺失时长也取 10 秒。Camp.Advance 以开工时间计算进度并保存完工标志。Unity 6000.3.28f1 CampCheck-16239-24143.log 在线完工及 45 项通过。SaveProbe-368eedb747a94b88aaedc3f7ff265047 独立包十次启动通过，施工 2 床，退出等待后连续两次读取 3 床、3 木。未接五阶段模型与完工反馈。
 
 A4 电脑端 c270bd5 后实现开工。CampInput → StartHut → TrySpendWood → ReserveHut → Commit。Schema 2 保存开工时间和已付配方，读档只恢复占地。首次双击测试发现 R2 停在 (2,3) 阻挡，改为开工前预留周边空格并即时让位。Unity 6000.3.28f1 CampCheck-12762-13123.log 第1290行双击 33→21，45 项通过。Windows SaveProbe-ae6f145c6633485188de385061fcb9d1 十次启动，锁档失败后自动重试，15→3，两次重启仍为 3 木 4 石 1 草，九格占用，入口可走。灰盒地台，无让位动画、完工、床位和真机实测。下一步施工进度与离线完工。

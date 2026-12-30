@@ -70,13 +70,25 @@ public sealed partial class Camp : MonoBehaviour
         return true;
     }
 
+    Transform hutModel;
+    public int HutStage { get; private set; }
+
+    void ShowConstruction(long now)
+    {
+        if (!hutModel) return;
+        int stage = HutComplete ? 5 : 1 + Mathf.Min(3,Progress(hutStartedMs,now,hut.durationMs)/25);
+        if (stage == HutStage) return;
+        for (int i=0;i<5;i++) hutModel.GetChild(i).gameObject.SetActive(i<stage);
+        HutStage = stage;
+    }
+
     void ReserveHut()
     {
         foreach (var cell in hut.Plot.allPositionsWithin) grid.SetBlocked(cell,true);
-        var center = hut.Plot.center;
-        var deck = Shape("Construction",PrimitiveType.Cube,new Vector3(center.x-.5f,.06f,center.y-.5f),
-            new Vector3(hut.width-.1f,.12f,hut.depth-.1f),Paint("AD7944"));
-        deck.GetComponent<Collider>().enabled = false;
+        hutModel = Instantiate(Resources.Load<GameObject>("Hut02"),transform).transform;
+        hutModel.localScale = Vector3.one*.48f;
+        hutModel.position = new Vector3(hut.Door.x,0,hut.Door.y+1.9248f);
+        ShowConstruction(NowMs());
         previewLabel = null;
     }
 

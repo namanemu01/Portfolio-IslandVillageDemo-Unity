@@ -16,7 +16,7 @@ static class CampSmoke
         SessionState.SetBool("smoke",true);
         EditorApplication.delayCall += () => EditorApplication.EnterPlaymode();
     }
-    static int phase;
+    static int phase, captured;
     static void Check(bool ok,string label) {
         if (!ok) throw new Exception(label);
         Debug.Log("PASS " + label);
@@ -96,8 +96,32 @@ static class CampSmoke
             }
             if (phase==7)
             {
+                if (c.HutStage != captured)
+                {
+                    if (c.HutStage != captured+1) throw new Exception("Skipped stage");
+                    var model = c.transform.Find("Hut02(Clone)");
+                    for (int i=0;i<5;i++)
+                        if (model.GetChild(i).gameObject.activeInHierarchy != (i<c.HutStage))
+                            throw new Exception("Wrong stage visibility");
+                    captured = c.HutStage;
+                    cam.transform.parent.position = new Vector3(3,0,3.7f);
+                    cam.orthographicSize = 2.6f;
+                    var rt = RenderTexture.GetTemporary(960,540,24);
+                    var old = RenderTexture.active;
+                    cam.targetTexture=rt;
+                    cam.Render();
+                    RenderTexture.active=rt;
+                    var frame=new Texture2D(960,540,TextureFormat.RGB24,false);
+                    frame.ReadPixels(new Rect(0,0,960,540),0,0);
+                    System.IO.File.WriteAllBytes("Logs/build-"+captured+".png",frame.EncodeToPNG());
+                    UnityEngine.Object.Destroy(frame);
+                    cam.targetTexture=null;
+                    RenderTexture.active=old;
+                    RenderTexture.ReleaseTemporary(rt);
+                    Debug.Log("Captured stage "+captured);
+                }
                 if (!c.HutComplete && Time.time<85) return;
-                if (!c.HutComplete || c.Beds!=3 || c.StartHut() || c.Wood!=21 || c.SavePending)
+                if (captured!=5 || !c.HutComplete || c.Beds!=3 || c.StartHut() || c.Wood!=21 || c.SavePending)
                     throw new Exception("Online completion failed");
                 Debug.Log("Online hut complete, beds 3");
                 EditorApplication.Exit(0);

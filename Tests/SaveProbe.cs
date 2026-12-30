@@ -23,7 +23,7 @@ public class SaveProbe : MonoBehaviour
         }
         void End(bool ok)
         {
-            Debug.Log($"PROBE {stage} site={c.HutPreview()} complete={c.HutComplete} beds={c.Beds} wood={c.Wood} stone={c.Stone} grass={c.Grass} visible={c.IsResourceActive("T7")} idle={Idle()} ok={ok}");
+            Debug.Log($"PROBE {stage} site={c.HutPreview()} model={c.HutStage} complete={c.HutComplete} beds={c.Beds} wood={c.Wood} stone={c.Stone} grass={c.Grass} visible={c.IsResourceActive("T7")} idle={Idle()} ok={ok}");
             Application.Quit(ok ? 0 : 2);
         }
         if (stage == "walk")
@@ -79,7 +79,7 @@ public class SaveProbe : MonoBehaviour
         {
             bool reserved = true;
             for(int x=2;x<=4;x++) for(int z=2;z<=4;z++) reserved &= !c.CanStand(new Vector2Int(x,z));
-            End(c.HutComplete && c.Beds==3 && !c.Building && reserved && c.CanStand(new Vector2Int(3,1)) && !c.StartHut() &&
+            End(c.HutStage==5 && c.HutComplete && c.Beds==3 && !c.Building && reserved && c.CanStand(new Vector2Int(3,1)) && !c.StartHut() &&
                 c.Wood==3 && c.Stone==4 && c.Grass==1);
         }
         else End(false);
