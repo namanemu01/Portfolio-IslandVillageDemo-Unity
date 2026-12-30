@@ -7,13 +7,24 @@ public sealed partial class Camp
     bool playAfterSave;
     float effectEnd;
 
+    Rect RoofLabel(float rise)
+    {
+        var p = view.WorldToScreenPoint(hutModel.position + Vector3.up*2.2f);
+        float top = Screen.height-p.y-32-rise;
+        // Leave space for inventory while the roof is visible. Never pin an offscreen target.
+        if (p.y>=0 && p.y<=Screen.height && p.x>=0 && p.x<=Screen.width)
+            top = Mathf.Max(42,top);
+        return new Rect(p.x-44,top,88,32);
+    }
+
+    public Rect CelebrationBounds => RoofLabel(24*Mathf.Clamp01(1-(effectEnd-Time.unscaledTime)/1.5f));
+
     public Rect Marker
     {
         get
         {
             if (!PendingCelebration || !hutModel) return Rect.zero;
-            var p = view.WorldToScreenPoint(hutModel.position + Vector3.up*2.2f);
-            return new Rect(p.x-44,Screen.height-p.y-32,88,32);
+            return RoofLabel(0);
         }
     }
 
@@ -55,7 +66,7 @@ public sealed partial class Camp
         var old = GUI.color;
         GUI.color = Color.yellow;
         GUI.Box(new Rect(214,40,100,28),"Beds  +1");
-        GUI.Box(new Rect(p.x-42,Screen.height-p.y-32-24*t,84,32),"+1 bed");
+        GUI.Box(CelebrationBounds,"+1 bed");
         for(int i=0;i<18;i++)
         {
             float a = i*2.4f;
