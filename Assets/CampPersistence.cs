@@ -40,11 +40,11 @@ public sealed partial class Camp
             if (state.job != 0 && Array.IndexOf(workerIds, state.worker) < 0)
                 throw new InvalidDataException("Unknown worker");
         }
-        if (data.hutStartedMs < 0 || (data.hutStartedMs > 0) != !string.IsNullOrEmpty(data.paidPlan))
+        if ((data.hutComplete && data.hutStartedMs == 0) || data.hutStartedMs < 0 || (data.hutStartedMs > 0) != !string.IsNullOrEmpty(data.paidPlan))
             throw new InvalidDataException("Invalid construction record");
         if (data.hutStartedMs > 0)
         {
-            var plan = HutPlan.Parse(data.paidPlan);
+            var plan = HutPlan.Parse(data.paidPlan, legacy:true);
             foreach (var cell in plan.Plot.allPositionsWithin)
             {
                 if (!cells.CanStand(cell)) throw new InvalidDataException("Occupied hut plot");
@@ -88,8 +88,9 @@ public sealed partial class Camp
                 if (!harvest.Occupied(resourceIds[i])) ClearTree(i);
             if (data != null && data.hutStartedMs > 0)
             {
+                HutComplete = data.hutComplete;
                 hutStartedMs = data.hutStartedMs;
-                hut = HutPlan.Parse(data.paidPlan);
+                hut = HutPlan.Parse(data.paidPlan, legacy:true);
                 ReserveHut();
             }
             if (store.Recovered) saveStatus = "Recovered previous save";
@@ -118,7 +119,7 @@ public sealed partial class Camp
         try
         {
             store.Save(new CampSnapshot {
-                hutStartedMs = hutStartedMs, paidPlan = Building ? JsonUtility.ToJson(hut) : null,
+                hutStartedMs = hutStartedMs, hutComplete = HutComplete, paidPlan = HasHut ? JsonUtility.ToJson(hut) : null,
                 savedAtMs = NowMs(), residents = residents, harvest = harvest.Capture()
             });
             if (dirty) saveStatus = null;
@@ -152,6 +153,12 @@ public sealed partial class Camp
     void Advance(long now)
     {
         bool changed = false;
+        if (Building && Progress(hutStartedMs,now,hut.durationMs) == 100)
+        {
+            HutComplete = true;
+            previewLabel = null;
+            changed = true;
+        }
         while (true)
         {
             int next = -1;

@@ -1,4 +1,4 @@
 {
   "x": 2, "z": 2, "width": 3, "depth": 3,
-  "doorOffset": 1, "wood": 12
+  "doorOffset": 1, "wood": 12, "durationMs": 10000
 }

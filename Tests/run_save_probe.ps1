@@ -25,6 +25,7 @@ foreach ($stage in 'walk','four','five','read','read','gather','verify','start',
     $line = Select-String -LiteralPath $log -Pattern "^PROBE $stage .*ok=True"
     if (!$line) { throw "Missing result in $log" }
     Write-Output $line.Line
+    if ($stage -eq 'start') { Start-Sleep -Seconds 7 }
     if ($stage -eq 'walk') { Start-Sleep -Seconds 4 }
     if ($stage -eq 'five') { Start-Sleep -Seconds 3 }
 }

@@ -94,6 +94,15 @@ static class CampSmoke
                 Check(path.Count==3 && !path.Contains(Vector2Int.one),"rock detour");
                 phase++;
             }
+            if (phase==7)
+            {
+                if (!c.HutComplete && Time.time<85) return;
+                if (!c.HutComplete || c.Beds!=3 || c.StartHut() || c.Wood!=21 || c.SavePending)
+                    throw new Exception("Online completion failed");
+                Debug.Log("Online hut complete, beds 3");
+                EditorApplication.Exit(0);
+                return;
+            }
             if (Time.time>65) throw new Exception("timeout");
             if (Time.time<7 || c.TargetOf(0)!=null || c.TargetOf(1)!=null) return;
             if (phase==1) {
@@ -179,7 +188,9 @@ static class CampSmoke
                 siteGrid.SetBlocked(door+offset,true);
             if (Preview(15)!=CampGrid.Site.NoAccess) throw new Exception("Isolated door");
             Debug.Log("Ground and hut preview passed");
-            EditorApplication.Exit(0);
+            if (c.Beds!=2 || Camp.Progress(100,99,1000)!=0 || Camp.Progress(100,1099,1000)!=99 ||
+                Camp.Progress(100,1100,1000)!=100) throw new Exception("Hut time boundaries");
+            phase=7;
         } catch(Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
     }
 }

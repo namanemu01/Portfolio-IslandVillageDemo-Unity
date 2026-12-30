@@ -22,14 +22,15 @@ public sealed partial class Camp : MonoBehaviour
     [System.Serializable]
     public sealed class HutPlan
     {
-        public int x, z, width, depth, doorOffset, wood;
+        public int x, z, width, depth, doorOffset, wood, durationMs;
         public RectInt Plot => new RectInt(x,z,width,depth);
         public Vector2Int Door => new Vector2Int(x+doorOffset,z-1);
 
-        public static HutPlan Parse(string json)
+        public static HutPlan Parse(string json, bool legacy = false)
         {
             var plan = JsonUtility.FromJson<HutPlan>(json);
-            if (plan == null || plan.width < 3 || plan.depth < 1 ||
+            if (legacy && plan != null && plan.durationMs == 0) plan.durationMs = 10000;
+            if (plan == null || plan.durationMs <= 0 || plan.width < 3 || plan.depth < 1 ||
                 plan.x < -4 || plan.z < -3 || plan.x > 5-plan.width || plan.z > 5-plan.depth ||
                 plan.doorOffset < 1 || plan.doorOffset >= plan.width-1 || plan.wood <= 0)
                 throw new System.ArgumentException("Invalid FirstHut configuration");
@@ -39,14 +40,23 @@ public sealed partial class Camp : MonoBehaviour
 
     HutPlan hut;
     long hutStartedMs;
-    public bool Building => hutStartedMs > 0;
+    public bool HutComplete { get; private set; }
+    public int Beds => 2 + (HutComplete ? 1 : 0);
+    bool HasHut => hutStartedMs > 0;
+    public bool Building => HasHut && !HutComplete;
+    public static int Progress(long started, long now, int duration)
+    {
+        if (started <= 0 || now <= started) return 0;
+        long elapsed = now - started;
+        return elapsed >= duration ? 100 : (int)(100L * elapsed / duration);
+    }
     public bool SavePending => dirty;
     public Rect BuildButton => new Rect(8,104,220,28);
 
     public bool StartHut()
     {
         // Recheck live state even if the cached HUD still says Ready.
-        if (!ready || dirty || Building || Preview(out var positions)!=CampGrid.Site.Ready ||
+        if (!ready || dirty || HasHut || Preview(out var positions)!=CampGrid.Site.Ready ||
             !harvest.TrySpendWood(hut.wood)) return false;
         for (int i=0;i<positions.Length;i++)
         {
@@ -321,7 +331,8 @@ public sealed partial class Camp : MonoBehaviour
         if (previewLabel == null || Time.unscaledTime >= previewAt)
         {
             var site = HutPreview();
-            previewLabel = Building ? "Hut under construction" :
+            previewLabel = HutComplete ? $"Hut complete   Beds {Beds}" :
+                Building ? $"Building {Progress(hutStartedMs,NowMs(),hut.durationMs)}%   Beds {Beds}" :
                 site == CampGrid.Site.Ready ? $"Build hut (-{hut.wood} wood)" : $"Hut ({hut.wood} wood)   {site}";
             previewAt = Time.unscaledTime + .25f;
         }
