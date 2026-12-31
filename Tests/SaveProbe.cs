@@ -84,6 +84,18 @@ public class SaveProbe : MonoBehaviour
         }
         else if (stage == "hud")
         {
+            bool capture = System.Array.IndexOf(args,"-captureHud") >= 0;
+            bool valid = true;
+            void Frame(string name)
+            {
+                if (!capture) return;
+                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                if (!tex || tex.GetPixel(tex.width/2,tex.height/2).maxColorComponent < .01f)
+                    valid=false;
+                if (!tex) return;
+                System.IO.File.WriteAllBytes(name+".png",tex.EncodeToPNG());
+                Destroy(tex);
+            }
             var input = c.GetComponent<CampInput>();
             var pointer = typeof(CampInput).GetMethod("Pointer",System.Reflection.BindingFlags.Instance |
                 System.Reflection.BindingFlags.NonPublic);
@@ -92,6 +104,7 @@ public class SaveProbe : MonoBehaviour
             Vector2 Center(Rect r) => new Vector2(r.center.x, Screen.height-r.center.y);
             yield return new WaitForSecondsRealtime(.4f);
             yield return new WaitForEndOfFrame();
+            Frame("pending");
             var marker = Center(c.Marker);
             if (!c.PendingCelebration || !cam.pixelRect.Contains(marker)) { End(false); yield break; }
             Tap(marker);
@@ -105,6 +118,7 @@ public class SaveProbe : MonoBehaviour
                 foreach(var value in audio) peak=Mathf.Max(peak,Mathf.Abs(value));
             } while(Time.realtimeSinceStartup<until);
             yield return new WaitForEndOfFrame();
+            Frame("celebrate");
             var before=cam.transform.parent.position;
             var origin=new Vector2(Screen.width*.45f,Screen.height*.5f);
             Press(origin,true);
@@ -114,8 +128,9 @@ public class SaveProbe : MonoBehaviour
             Tap(Center(c.Axe));
             bool sent=!Idle();
             yield return new WaitForEndOfFrame();
+            Frame("dispatch");
             Debug.Log($"HUD peak={peak} moved={cam.transform.parent.position!=before} sent={sent} effects={c.Celebrations}");
-            End(sent && cam.transform.parent.position!=before && c.Celebrations==1 && !c.PendingCelebration && c.Beds==3);
+            End(valid && sent && cam.transform.parent.position!=before && c.Celebrations==1 && !c.PendingCelebration && c.Beds==3);
         }
         else if (stage == "ack")
         {

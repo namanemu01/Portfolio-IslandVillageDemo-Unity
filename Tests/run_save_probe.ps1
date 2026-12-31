@@ -1,4 +1,4 @@
-param([string]$Unity = $env:UNITY_EDITOR, [switch]$Hud)
+param([string]$Unity = $env:UNITY_EDITOR, [switch]$Hud, [switch]$VisibleHud)
 $ErrorActionPreference = 'Stop'
 if (!$Unity -or !(Test-Path -LiteralPath $Unity)) { throw 'Set UNITY_EDITOR to Unity.exe' }
 $root = Split-Path $PSScriptRoot
@@ -8,21 +8,28 @@ Write-Output $project
 foreach ($folder in 'Assets','Packages','ProjectSettings') {
     Copy-Item -LiteralPath (Join-Path $root $folder) -Destination $project -Recurse
 }
+$manifest = "$project/Packages/manifest.json"
+$config = Get-Content $manifest -Raw | ConvertFrom-Json
+$config.dependencies | Add-Member -NotePropertyName "com.unity.modules.screencapture" -NotePropertyValue "1.0.0" -Force
+$config | ConvertTo-Json -Depth 8 | Set-Content $manifest
 Copy-Item "$PSScriptRoot/SaveProbe.cs" "$project/Assets"
 Copy-Item "$PSScriptRoot/SaveProbeBuild.cs" "$project/Assets/Editor"
 function Invoke-CampProbeProcess($exe, $arguments, $timeoutSeconds) {
-    $proc = Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Hidden -PassThru -WorkingDirectory $project
+    $style = if ($VisibleHud -and $arguments.Contains('-captureHud')) { 'Normal' } else { 'Hidden' }
+    $proc = Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle $style -PassThru -WorkingDirectory $project
     if (!$proc.WaitForExit($timeoutSeconds * 1000) -or $proc.ExitCode -ne 0) {
+        if (!$proc.HasExited -and $style -eq "Normal") { $proc.Kill() }
         throw "Probe failed or timed out. See $project for logs."
     }
 }
 Invoke-CampProbeProcess $Unity "-batchmode -quit -force-d3d11 -projectPath `"$project`" -executeMethod SaveProbeBuild.Run -logFile `"$project/build.log`"" 1200
 $index = 0
-$ack = if ($Hud) { 'hud' } else { 'ack' }
+$ack = if ($Hud -or $VisibleHud) { 'hud' } else { 'ack' }
 foreach ($stage in 'walk','four','five','read','read','gather','verify','start','restart','restart',$ack,'quiet') {
     $index++
     $log = "$project/$index-$stage.log"
     $mode = if ($stage -eq 'hud') { '-screen-fullscreen 0 -screen-width 960 -screen-height 540' } else { '-batchmode' }
+    if ($VisibleHud -and $stage -eq 'hud') { $mode += ' -captureHud' }
     Invoke-CampProbeProcess "$project/Player/Probe.exe" "$mode -force-d3d11 -probe $stage -logFile `"$log`"" 60
     $line = Select-String -LiteralPath $log -Pattern "^PROBE $stage .*ok=True"
     if (!$line) { throw "Missing result in $log" }
