@@ -1,9 +1,25 @@
 using UnityEngine;
 using System.Collections;
+using System.IO;
 
 // Inject only into a disposable Windows build with a dedicated product name.
 public class SaveProbe : MonoBehaviour
 {
+    public static string Profile => System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-defaultView") >= 0
+        ? "DefaultView" : "Player";
+
+    // Fork the completed, unacknowledged hut before Camp loads either slot.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void ForkDefaultView()
+    {
+        if (Profile != "DefaultView" || System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"hud") < 0) return;
+        var root = Path.Combine(Application.persistentDataPath,"IslandVillage");
+        var destination = Path.Combine(root,Profile);
+        Directory.CreateDirectory(destination);
+        foreach (var slot in Directory.GetFiles(Path.Combine(root,"Player"),"camp-*.json"))
+            File.Copy(slot,Path.Combine(destination,Path.GetFileName(slot)));
+    }
+
     [RuntimeInitializeOnLoadMethod]
     static void Boot() => new GameObject("SaveProbe").AddComponent<SaveProbe>();
 
@@ -93,7 +109,7 @@ public class SaveProbe : MonoBehaviour
                 if (!tex || tex.GetPixel(tex.width/2,tex.height/2).maxColorComponent < .01f)
                     valid=false;
                 if (!tex) return;
-                System.IO.File.WriteAllBytes(name+".png",tex.EncodeToPNG());
+                File.WriteAllBytes((Profile=="DefaultView" ? "default-" : "")+name+".png",tex.EncodeToPNG());
                 Destroy(tex);
             }
             var input = c.GetComponent<CampInput>();
@@ -105,57 +121,68 @@ public class SaveProbe : MonoBehaviour
             yield return new WaitForSecondsRealtime(.4f);
             yield return new WaitForEndOfFrame();
             Frame("pending");
-            var pivot = cam.transform.parent;
-            var original = pivot.rotation;
-            var size = cam.orthographicSize;
-            foreach (float zoom in new[]{3f,5f,7f})
+            if (!c.PendingCelebration || c.Celebrations!=0 || c.Beds!=3) { End(false); yield break; }
+            if (Profile=="DefaultView")
             {
-                cam.orthographicSize = zoom;
-                for(int angle=0;angle<360;angle+=45)
+                var marker = Center(c.Marker);
+                if (!cam.pixelRect.Contains(marker)) { End(false); yield break; }
+                Tap(marker);
+                Tap(marker);
+            }
+            else
+            {
+                var pivot = cam.transform.parent;
+                var original = pivot.rotation;
+                var size = cam.orthographicSize;
+                foreach (float zoom in new[]{3f,5f,7f})
                 {
-                    pivot.rotation = original * Quaternion.Euler(0,angle,0);
-                    yield return new WaitForEndOfFrame();
-                    var r = c.Marker;
-                    bool overlap = r.Overlaps(c.BuildButton) || r.Overlaps(new Rect(8,40,306,28))
-                        || r.Overlaps(new Rect(8,8,Screen.width-16,30));
-                    Debug.Log($"ORBIT zoom={zoom} yaw={angle} marker={r} overlap={overlap}");
-                    if (overlap || !c.PendingCelebration) valid=false;
-                    Frame($"orbit-{zoom}-{angle}");
+                    cam.orthographicSize = zoom;
+                    for(int angle=0;angle<360;angle+=45)
+                    {
+                        pivot.rotation = original * Quaternion.Euler(0,angle,0);
+                        yield return new WaitForEndOfFrame();
+                        var r = c.Marker;
+                        bool overlap = r.Overlaps(c.BuildButton) || r.Overlaps(new Rect(8,40,306,28))
+                            || r.Overlaps(new Rect(8,8,Screen.width-16,30));
+                        Debug.Log($"ORBIT zoom={zoom} yaw={angle} marker={r} overlap={overlap}");
+                        if (overlap || !c.PendingCelebration) valid=false;
+                        Frame($"orbit-{zoom}-{angle}");
+                    }
                 }
+                // Face the hut along screen-right, then pan until only half the label remains.
+                var home = pivot.position;
+                cam.orthographicSize = 3;
+                pivot.rotation = original * Quaternion.Euler(0,-45,0);
+                var middle = cam.pixelRect.center;
+                void Pan(float dx)
+                {
+                    Press(middle,true);
+                    Press(middle+Vector2.right*dx,false);
+                }
+                Pan(Screen.width-Center(c.Marker).x);
+                yield return new WaitForEndOfFrame();
+                var edge = c.Marker;
+                if (Mathf.Abs(edge.center.x-Screen.width)>1 || pivot.position==home) valid=false;
+                Frame("half-marker");
+                var inside = new Vector2(Screen.width-12,Center(edge).y);
+                var outside = inside+Vector2.right*24;
+                Tap(outside);
+                Press(inside,true);
+                Press(outside,false);
+                Pan(edge.width);
+                if (c.Marker.xMin<=Screen.width || !c.PendingCelebration) valid=false;
+                Tap(inside);
+                Pan(-edge.width);
+                Debug.Log($"EDGE half={edge} restored={c.Marker} pending={c.PendingCelebration}");
+                if (!c.PendingCelebration || !c.Marker.Contains(new Vector2(inside.x,Screen.height-inside.y))) valid=false;
+                Tap(inside);
+                if (c.PendingCelebration) valid=false;
+                Tap(inside);
+                cam.orthographicSize = size;
+                pivot.rotation = original;
+                pivot.position = home;
+                yield return new WaitForEndOfFrame();
             }
-            // Face the hut along screen-right, then pan until only half the label remains.
-            var home = pivot.position;
-            cam.orthographicSize = 3;
-            pivot.rotation = original * Quaternion.Euler(0,-45,0);
-            var middle = cam.pixelRect.center;
-            void Pan(float dx)
-            {
-                Press(middle,true);
-                Press(middle+Vector2.right*dx,false);
-            }
-            Pan(Screen.width-Center(c.Marker).x);
-            yield return new WaitForEndOfFrame();
-            var edge = c.Marker;
-            if (Mathf.Abs(edge.center.x-Screen.width)>1 || pivot.position==home) valid=false;
-            Frame("half-marker");
-            var inside = new Vector2(Screen.width-12,Center(edge).y);
-            var outside = inside+Vector2.right*24;
-            Tap(outside);
-            Press(inside,true);
-            Press(outside,false);
-            Pan(edge.width);
-            if (c.Marker.xMin<=Screen.width || !c.PendingCelebration) valid=false;
-            Tap(inside);
-            Pan(-edge.width);
-            Debug.Log($"EDGE half={edge} restored={c.Marker} pending={c.PendingCelebration}");
-            if (!c.PendingCelebration || !c.Marker.Contains(new Vector2(inside.x,Screen.height-inside.y))) valid=false;
-            Tap(inside);
-            if (c.PendingCelebration) valid=false;
-            Tap(inside);
-            cam.orthographicSize = size;
-            pivot.rotation = original;
-            pivot.position = home;
-            yield return new WaitForEndOfFrame();
             var audio = new float[1024];
             float peak=0;
             float until = Time.realtimeSinceStartup+.35f;
@@ -176,7 +203,7 @@ public class SaveProbe : MonoBehaviour
             bool sent=!Idle();
             yield return new WaitForEndOfFrame();
             Frame("dispatch");
-            Debug.Log($"HUD peak={peak} moved={cam.transform.parent.position!=before} sent={sent} effects={c.Celebrations}");
+            Debug.Log($"HUD profile={Profile} peak={peak} moved={cam.transform.parent.position!=before} sent={sent} effects={c.Celebrations}");
             End(valid && sent && cam.transform.parent.position!=before && c.Celebrations==1 && !c.PendingCelebration && c.Beds==3);
         }
         else if (stage == "ack")

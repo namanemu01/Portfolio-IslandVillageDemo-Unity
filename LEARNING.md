@@ -1,3 +1,6 @@
+## 2027-01-01 存档隔离（已介绍，未考核）
+SaveProbe.ForkDefaultView → Camp.SaveDirectory → CampStore.Load。面试问：为什么不能先用默认视角领完奖励再拿原档测边缘？答：第一次确认会清除待领状态，第二次就没有可点的目标。先复制两个轮换存档槽，再分别确认和重启。可选练习：看两条 HUD 日志是否各触发一次。
+
 ## 2027-01-01 屏幕边界（已介绍，未考核）
 CampInput.Pointer → HitsBuild → Camp.AcknowledgeHut。面试问：为什么按下和松开都查屏幕范围？答：防止从按钮内拖出窗口后松开仍误确认。可选实验：将完工标记移出一半，只点露出的部分。
 

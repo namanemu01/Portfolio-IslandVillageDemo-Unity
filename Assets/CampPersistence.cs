@@ -18,6 +18,8 @@ public sealed partial class Camp
         if (Application.isBatchMode)
             return Path.Combine(Application.dataPath, "..", "Logs", "TestProfile");
         const string profile = "Editor";
+#elif CAMP_SAVE_PROBE
+        string profile = SaveProbe.Profile;
 #else
         const string profile = "Player";
 #endif

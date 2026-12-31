@@ -11,8 +11,10 @@ public static class SaveProbeBuild
         PlayerSettings.runInBackground = true;
         PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
         if (!EditorApplication.ExecuteMenuItem("Island/Open Camp")) throw new System.Exception("Camp unavailable");
-        var result = BuildPipeline.BuildPlayer(new[]{"Assets/A1_Camp.unity"}, "Player/Probe.exe",
-            BuildTarget.StandaloneWindows64, BuildOptions.None);
+        var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
+            scenes = new[]{"Assets/A1_Camp.unity"}, locationPathName = "Player/Probe.exe",
+            target = BuildTarget.StandaloneWindows64, extraScriptingDefines = new[]{"CAMP_SAVE_PROBE"}
+        });
         if (result.summary.result != BuildResult.Succeeded) throw new System.Exception("Probe build failed");
     }
 }
