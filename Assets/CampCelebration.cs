@@ -56,9 +56,21 @@ public sealed partial class Camp
         Destroy(clip,1);
     }
 
+    GUIStyle bedText;
+    void BedLabel(Rect bounds, Color text)
+    {
+        var saved = GUI.color;
+        GUI.color = new Color(.035f,.15f,.18f,.97f);
+        GUI.DrawTexture(bounds,Texture2D.whiteTexture);
+        GUI.color = text;
+        bedText ??= new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter, fontStyle=FontStyle.Bold };
+        GUI.Label(bounds,"+1 bed",bedText);
+        GUI.color = saved;
+    }
+
     void DrawCelebration()
     {
-        if (PendingCelebration) GUI.Box(Marker,"+1 bed");
+        if (PendingCelebration) BedLabel(Marker,Color.white);
         float remaining = effectEnd-Time.unscaledTime;
         if (remaining<=0 || !hutModel) return;
         var p = view.WorldToScreenPoint(hutModel.position + Vector3.up*2.2f);
@@ -66,7 +78,7 @@ public sealed partial class Camp
         var old = GUI.color;
         GUI.color = Color.yellow;
         GUI.Box(new Rect(214,40,100,28),"Beds  +1");
-        GUI.Box(CelebrationBounds,"+1 bed");
+
         for(int i=0;i<18;i++)
         {
             float a = i*2.4f;
@@ -75,5 +87,6 @@ public sealed partial class Camp
                 Mathf.Sin(a)*70*t+65*t*t,5,5),Texture2D.whiteTexture);
         }
         GUI.color = old;
+        BedLabel(CelebrationBounds,Color.yellow);
     }
 }

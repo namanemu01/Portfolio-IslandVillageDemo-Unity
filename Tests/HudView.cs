@@ -55,6 +55,19 @@ public static class HudView
             var camp=Object.FindFirstObjectByType<Camp>();
             if(phase==0){
                 if(!camp.PendingCelebration)throw new System.Exception("Missing marker");
+                var cam=camp.GetComponentInChildren<Camera>();
+                var previous=RenderTexture.active;
+                var target=RenderTexture.GetTemporary(960,540,24);
+                cam.targetTexture=target;
+                cam.Render();
+                RenderTexture.active=target;
+                var frame=new Texture2D(960,540,TextureFormat.RGB24,false);
+                frame.ReadPixels(new Rect(0,0,960,540),0,0);
+                File.WriteAllBytes("Logs/camp-camera.png",frame.EncodeToPNG());
+                Object.Destroy(frame);
+                cam.targetTexture=null;
+                RenderTexture.active=previous;
+                RenderTexture.ReleaseTemporary(target);
                 Check(camp.Marker,"pending");
                 var pos=camp.Marker.center;
                 pos.y=Screen.height-pos.y;

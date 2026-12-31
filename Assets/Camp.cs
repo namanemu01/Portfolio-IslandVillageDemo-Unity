@@ -157,7 +157,15 @@ public sealed partial class Camp : MonoBehaviour
         notice = message;
         until = Time.time + 2;
     }
-    Material bark, leaf;
+    Material foliage;
+    GameObject treeModel;
+    static Material Landscape(string texture)
+    {
+        var mat = Paint("FFFFFF");
+        mat.mainTexture = Resources.Load<Texture2D>(texture);
+        mat.SetFloat("_Glossiness",0);
+        return mat;
+    }
 
     static Material Paint(string hex)
     {
@@ -205,13 +213,17 @@ public sealed partial class Camp : MonoBehaviour
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.transform.rotation = Quaternion.Euler(55,-35,0);
-        sun.intensity = 1.25f;
+        sun.intensity = .75f;
+        sun.shadows = LightShadows.Soft;
+        QualitySettings.shadows = ShadowQuality.All;
+        QualitySettings.shadowDistance = 40;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = Color.gray;
+        RenderSettings.ambientLight = Color.gray*.65f;
 
-        bark = Paint("935D3F");
-        leaf = Paint("299663");
-        Shape("Ground", PrimitiveType.Cube, new Vector3(0,-.1f,0), new Vector3(9,.2f,9), Paint("ABC969"));
+        treeModel = Resources.Load<GameObject>("T7");
+        foliage = Landscape("canopy");
+        var meadow = Shape("Ground",PrimitiveType.Plane,Vector3.zero,Vector3.one*.9f,Landscape("meadow"));
+        meadow.rotation = Quaternion.Euler(0,180,0);
         Shape("Fire", PrimitiveType.Sphere, new Vector3(0,.4f,0), Vector3.one*.8f, Paint("FF832D"));
         var straw = Paint("F2CD81");
         foreach (int z in new[]{-1,1})
@@ -251,12 +263,24 @@ public sealed partial class Camp : MonoBehaviour
             grid.SetBlocked(new Vector2Int(x,z), true);
             return;
         }
-        var trunk = Shape(resourceIds[index], PrimitiveType.Cylinder, new Vector3(x,.6f,z),
-            new Vector3(.4f,.6f,.4f), bark);
-        var crown = Shape("Crown", PrimitiveType.Sphere, new Vector3(x,1.55f,z), Vector3.one*1.45f, leaf);
-        crown.SetParent(trunk,true);
-        // Keep the pick position relative to the root, independent of visual child names.
-        localPickPoints[index] = trunk.InverseTransformPoint(crown.position);
+        // Keep the cell, hit proxy and action anchor independent of the imported mesh.
+        var trunk = new GameObject(resourceIds[index]).transform;
+        trunk.SetParent(transform,false);
+        trunk.position = new Vector3(x,.6f,z);
+        var stem = trunk.gameObject.AddComponent<CapsuleCollider>();
+        stem.radius = .2f;
+        stem.height = 1.2f;
+        var visual = Instantiate(treeModel,trunk,false);
+        var canopy = visual.GetComponentInChildren<MeshRenderer>();
+        canopy.sharedMaterial = foliage;
+        float height = resourceIds[index]=="T8" ? 1.55f : 2f;
+        visual.transform.localScale *= height/canopy.bounds.size.y;
+        visual.transform.position -= Vector3.up*canopy.bounds.min.y;
+        var crown = new GameObject("Crown").transform;
+        crown.SetParent(trunk,false);
+        crown.position = new Vector3(x,height*.775f,z);
+        crown.gameObject.AddComponent<SphereCollider>().radius = height*.36f;
+        localPickPoints[index] = crown.localPosition;
         trees[index] = trunk;
         grid.SetBlocked(new Vector2Int(x,z), true);
     }
