@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+电脑端 A4 e4d2245 从 git archive 生成无测试脚本的 Windows 64 位试玩包。桌面小岛开发/A4试玩_e4d2245/IslandVillage.exe，143 文件复制核对一致，运行程序集检查通过。Logs/A4Build-497f7ce03cae4162ae76680c3117a598 构建成功。原副本隐藏启动日志未见异常，超时后主动结束，未验正常退出及玩家手感。等待本人按 [试玩说明](Tests/A4Playtest.md) 反馈或明确暂缓。
+
 电脑端基线 feef5f3。A4 [新路面](Tests/Evidence/CampArt/path.png) 绕 S1 接木屋入口，仍用原导航。Unity 6000.3.28f1 CampCheck-20620-15884.log 45 项通过，SaveProbe-d7e6f5ea73b24524bf7c635fea43c606 隐藏 Windows 包 12 次启动含 HUD 模拟输入通过。未测手机和新提示像素。下一步准备可交付试玩包与验收说明。
 
 A4 电脑端基线 2626978。[营地实拍](Tests/Evidence/CampArt/README.md)。正式运行时接入 T7v2、Ground01、柔和阴影、屋顶提示深色底。T8 暂高 1.55，保留原格子。Unity 6000.3.28f1 CampCheck-18880-21383.log 45 项通过，HudView 默认标记和庆祝文字 y=42，点击有效。相机图不含 HUD，新提示像素、真机与新版独立包未验。下步处理路纹穿石和门口衔接。

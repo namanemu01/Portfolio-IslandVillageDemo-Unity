@@ -1,0 +1,25 @@
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+public static class A4PlayerBuild
+{
+    public static void Run()
+    {
+        if (!Application.isBatchMode) throw new System.Exception("Build in a disposable copy");
+        PlayerSettings.companyName = "IslandVillage";
+        PlayerSettings.productName = "IslandVillage-A4";
+        PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+        PlayerSettings.defaultScreenWidth = 1280;
+        PlayerSettings.defaultScreenHeight = 720;
+        PlayerSettings.resizableWindow = true;
+        PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+        if (!EditorApplication.ExecuteMenuItem("Island/Open Camp") ||
+            Object.FindObjectsByType<Camp>(FindObjectsSortMode.None).Length != 1)
+            throw new System.Exception("Expected one camp");
+        var result = BuildPipeline.BuildPlayer(new[]{"Assets/A1_Camp.unity"}, "Player/IslandVillage.exe",
+            BuildTarget.StandaloneWindows64, BuildOptions.None);
+        if (result.summary.result != BuildResult.Succeeded) throw new System.Exception("Build failed");
+        Debug.Log("A4_PLAYER_OK " + result.summary.totalSize);
+    }
+}
