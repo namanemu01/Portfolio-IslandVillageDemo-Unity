@@ -55,12 +55,17 @@ static class CampSmoke
                 input.SimulateZoom(-10);
                 Check(cam.orthographicSize == 7 && pivot.rotation == facing, "fixed far zoom");
                 input.SimulateZoom(7-zoom);
-                // Diagnostic angles are driven by this test only.
+                // Each half-screen middle drag should turn the view a quarter turn.
 
                 for(int i=0;i<4;i++) {
                     Tap(Pick("T7"));
                     Check(c.Axe.width>0 && Mathf.Abs(c.Axe.center.x-Pick("T7").x)<1,"rotate "+i);
-                    pivot.Rotate(0,90,0);
+                    var before = pivot.rotation;
+                    input.SimulateOrbit(Screen.width*.25f,true);
+                    input.SimulateOrbit(Screen.width*.75f,false);
+                    if (Quaternion.Angle(pivot.rotation,before*Quaternion.Euler(0,90,0))>.1f ||
+                        pivot.position != Vector3.zero || cam.orthographicSize != zoom)
+                        throw new System.Exception("Orbit changed focus, zoom or angle");
                 }
                 Check(Vector2.Distance(p,Pick("T7"))<1 && c.Wood==0,"return");
                 var home = pivot.position;

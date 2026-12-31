@@ -7,6 +7,8 @@ public sealed class CampInput : MonoBehaviour
     Transform pivot;
     Vector2 start, previous;
     bool tracking, dragged;
+    bool orbiting;
+    float lastOrbitX;
     bool pressedAxe, pressedBuild;
     bool HitsBuild(Vector2 p) => (camp.BuildButton.Contains(new Vector2(p.x, Screen.height-p.y)) || camp.Marker.Contains(new Vector2(p.x, Screen.height-p.y))) && !HitsAxe(p);
 
@@ -26,8 +28,29 @@ public sealed class CampInput : MonoBehaviour
         tracking = false;
     }
 
+    void Orbit(float x, bool begin)
+    {
+        tracking = false;
+        if (!begin && orbiting)
+            pivot.Rotate(0, (x-lastOrbitX)*180f/Screen.width, 0);
+        lastOrbitX = x;
+        orbiting = true;
+    }
+
+    void OnDisable() => tracking = orbiting = false;
+    void OnApplicationFocus(bool focused)
+    {
+        if (!focused) tracking = orbiting = false;
+    }
+
     void Update()
     {
+        if (Input.touchCount == 0 && Input.GetMouseButton(2))
+        {
+            Orbit(Input.mousePosition.x, Input.GetMouseButtonDown(2));
+            return;
+        }
+        orbiting = false;
         if (Input.touchCount >= 2)
         {
             Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
@@ -48,6 +71,7 @@ public sealed class CampInput : MonoBehaviour
     }
 
 #if UNITY_EDITOR
+    public void SimulateOrbit(float x, bool begin) => Orbit(x, begin);
     public void SimulateZoom(float change) => Zoom(change);
     public void SimulatePointer(Vector2 point, bool down, bool up) => Pointer(point, down, up);
 #endif
