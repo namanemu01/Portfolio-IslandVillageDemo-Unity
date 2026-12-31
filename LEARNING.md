@@ -1,3 +1,6 @@
+## 2027-01-01 屏幕边界（已介绍，未考核）
+CampInput.Pointer → HitsBuild → Camp.AcknowledgeHut。面试问：为什么按下和松开都查屏幕范围？答：防止从按钮内拖出窗口后松开仍误确认。可选实验：将完工标记移出一半，只点露出的部分。
+
 ## 2027-01-01 屋顶提示避让（已介绍，未考核）
 Camp.RoofLabel → Marker → DrawCelebration 与 CampInput.HitsBuild。面试问：为何绘制与点击共用矩形？答：只移动画面会留下旧热区，共用计算让玩家看到和点到的位置一致。可选对比近景 135° 修复前后图。
 

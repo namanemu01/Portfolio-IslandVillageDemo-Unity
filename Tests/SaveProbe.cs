@@ -123,13 +123,39 @@ public class SaveProbe : MonoBehaviour
                     Frame($"orbit-{zoom}-{angle}");
                 }
             }
+            // Face the hut along screen-right, then pan until only half the label remains.
+            var home = pivot.position;
+            cam.orthographicSize = 3;
+            pivot.rotation = original * Quaternion.Euler(0,-45,0);
+            var middle = cam.pixelRect.center;
+            void Pan(float dx)
+            {
+                Press(middle,true);
+                Press(middle+Vector2.right*dx,false);
+            }
+            Pan(Screen.width-Center(c.Marker).x);
+            yield return new WaitForEndOfFrame();
+            var edge = c.Marker;
+            if (Mathf.Abs(edge.center.x-Screen.width)>1 || pivot.position==home) valid=false;
+            Frame("half-marker");
+            var inside = new Vector2(Screen.width-12,Center(edge).y);
+            var outside = inside+Vector2.right*24;
+            Tap(outside);
+            Press(inside,true);
+            Press(outside,false);
+            Pan(edge.width);
+            if (c.Marker.xMin<=Screen.width || !c.PendingCelebration) valid=false;
+            Tap(inside);
+            Pan(-edge.width);
+            Debug.Log($"EDGE half={edge} restored={c.Marker} pending={c.PendingCelebration}");
+            if (!c.PendingCelebration || !c.Marker.Contains(new Vector2(inside.x,Screen.height-inside.y))) valid=false;
+            Tap(inside);
+            if (c.PendingCelebration) valid=false;
+            Tap(inside);
             cam.orthographicSize = size;
             pivot.rotation = original;
+            pivot.position = home;
             yield return new WaitForEndOfFrame();
-            var marker = Center(c.Marker);
-            if (!c.PendingCelebration || !cam.pixelRect.Contains(marker)) { End(false); yield break; }
-            Tap(marker);
-            Tap(marker);
             var audio = new float[1024];
             float peak=0;
             float until = Time.realtimeSinceStartup+.35f;
