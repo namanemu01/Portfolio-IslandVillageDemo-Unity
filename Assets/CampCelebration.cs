@@ -11,9 +11,17 @@ public sealed partial class Camp
     {
         var p = view.WorldToScreenPoint(hutModel.position + Vector3.up*2.2f);
         float top = Screen.height-p.y-32-rise;
-        // Leave space for inventory while the roof is visible. Never pin an offscreen target.
+        // Reserve the fixed HUD rows only while the roof anchor is on screen.
         if (p.y>=0 && p.y<=Screen.height && p.x>=0 && p.x<=Screen.width)
+        {
+            float left = p.x-44;
             top = Mathf.Max(42,top);
+            if (left < 318) top = Mathf.Max(72,top); // residents and bed counter
+            if (Time.time < until && left < 352) top = Mathf.Max(106,top);
+            if (left < BuildButton.xMax+4) top = Mathf.Max(BuildButton.yMax+4,top);
+            if (saveStatus != null && left < 452 && top+32 > 136)
+                top = Mathf.Max(174,top);
+        }
         return new Rect(p.x-44,top,88,32);
     }
 

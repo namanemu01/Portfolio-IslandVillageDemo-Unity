@@ -105,6 +105,27 @@ public class SaveProbe : MonoBehaviour
             yield return new WaitForSecondsRealtime(.4f);
             yield return new WaitForEndOfFrame();
             Frame("pending");
+            var pivot = cam.transform.parent;
+            var original = pivot.rotation;
+            var size = cam.orthographicSize;
+            foreach (float zoom in new[]{3f,5f,7f})
+            {
+                cam.orthographicSize = zoom;
+                for(int angle=0;angle<360;angle+=45)
+                {
+                    pivot.rotation = original * Quaternion.Euler(0,angle,0);
+                    yield return new WaitForEndOfFrame();
+                    var r = c.Marker;
+                    bool overlap = r.Overlaps(c.BuildButton) || r.Overlaps(new Rect(8,40,306,28))
+                        || r.Overlaps(new Rect(8,8,Screen.width-16,30));
+                    Debug.Log($"ORBIT zoom={zoom} yaw={angle} marker={r} overlap={overlap}");
+                    if (overlap || !c.PendingCelebration) valid=false;
+                    Frame($"orbit-{zoom}-{angle}");
+                }
+            }
+            cam.orthographicSize = size;
+            pivot.rotation = original;
+            yield return new WaitForEndOfFrame();
             var marker = Center(c.Marker);
             if (!c.PendingCelebration || !cam.pixelRect.Contains(marker)) { End(false); yield break; }
             Tap(marker);
