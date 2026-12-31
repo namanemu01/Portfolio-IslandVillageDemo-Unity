@@ -85,6 +85,7 @@ public sealed partial class Camp : MonoBehaviour
     void ReserveHut()
     {
         foreach (var cell in hut.Plot.allPositionsWithin) grid.SetBlocked(cell,true);
+        terrain.SetVector("_Door",new Vector4(hut.Door.x,hut.Door.y,0,0));
         hutModel = Instantiate(Resources.Load<GameObject>("Hut02"),transform).transform;
         hutModel.localScale = Vector3.one*.48f;
         hutModel.position = new Vector3(hut.Door.x,0,hut.Door.y+1.9248f);
@@ -157,7 +158,7 @@ public sealed partial class Camp : MonoBehaviour
         notice = message;
         until = Time.time + 2;
     }
-    Material foliage;
+    Material foliage, terrain;
     GameObject treeModel;
     static Material Landscape(string texture)
     {
@@ -222,7 +223,9 @@ public sealed partial class Camp : MonoBehaviour
 
         treeModel = Resources.Load<GameObject>("T7");
         foliage = Landscape("canopy");
-        var meadow = Shape("Ground",PrimitiveType.Plane,Vector3.zero,Vector3.one*.9f,Landscape("meadow"));
+        terrain = new Material(Resources.Load<Shader>("CampPath")) { mainTexture=Resources.Load<Texture2D>("meadow") };
+        terrain.SetVector("_Door",new Vector4(hut.Door.x,hut.Door.y,0,0));
+        var meadow = Shape("Ground",PrimitiveType.Plane,Vector3.zero,Vector3.one*.9f,terrain);
         meadow.rotation = Quaternion.Euler(0,180,0);
         Shape("Fire", PrimitiveType.Sphere, new Vector3(0,.4f,0), Vector3.one*.8f, Paint("FF832D"));
         var straw = Paint("F2CD81");
