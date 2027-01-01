@@ -105,6 +105,10 @@ public sealed partial class Camp : MonoBehaviour
     }
 
     HutPlan hut;
+    bool relocated;
+    Vector2Int hutOrigin;
+    int hutTurns;
+    Vector2Int CurrentHutOrigin => relocated ? hutOrigin : hut.Plot.min;
     long hutStartedMs;
     public bool HutComplete { get; private set; }
     public int Beds => 2 + (HutComplete ? 1 : 0);
@@ -166,9 +170,9 @@ public sealed partial class Camp : MonoBehaviour
 
     void ReserveHut()
     {
-        var site = hut.Candidate(hut.Plot.min,0);
+        var site = hut.Candidate(CurrentHutOrigin,hutTurns);
         grid.ReserveHouse(site);
-        terrain.SetVector("_Door",new Vector4(hut.Door.x,hut.Door.y,0,0));
+        terrain.SetVector("_Door",new Vector4(site.door.x,site.door.y,0,0));
         hutModel = Instantiate(Resources.Load<GameObject>("Hut02"),transform).transform;
         PlaceHut02(hutModel,site);
         ShowConstruction(NowMs());
@@ -185,13 +189,19 @@ public sealed partial class Camp : MonoBehaviour
     {
         if (!ready || dirty || !HutComplete) return CampGrid.Site.Blocked;
         var candidate = hut.Candidate(origin,quarterTurns);
-        foreach (var mat in sleepingSpaces)
-            if (mat.min.x < candidate.plot.xMax-.5f && mat.max.x > candidate.plot.xMin-.5f &&
-                mat.min.z < candidate.plot.yMax-.5f && mat.max.z > candidate.plot.yMin-.5f)
-                return CampGrid.Site.Blocked;
+        if (CoversMat(candidate)) return CampGrid.Site.Blocked;
         foreach (var r in residents)
             if (r.nextStepMs!=0 && candidate.plot.Contains(r.next)) return CampGrid.Site.Blocked;
         return grid.PreviewPlacement(candidate,System.Array.ConvertAll(residents,r=>r.cell),0);
+    }
+
+    bool CoversMat(CampGrid.House candidate)
+    {
+        foreach (var mat in sleepingSpaces)
+            if (mat.min.x < candidate.plot.xMax-.5f && mat.max.x > candidate.plot.xMin-.5f &&
+                mat.min.z < candidate.plot.yMax-.5f && mat.max.z > candidate.plot.yMin-.5f)
+                return true;
+        return false;
     }
 
     CampGrid.Site Preview(out Vector2Int[] positions)

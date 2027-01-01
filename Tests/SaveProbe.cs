@@ -5,6 +5,33 @@ using System.IO;
 // Only compiled in the disposable probe. Align deadlines without changing the system clock.
 public sealed partial class Camp
 {
+    // Simulate the saved state only. The player-facing move transaction is separate.
+    public bool SeedRelocation()
+    {
+        var origin = new Vector2Int(-1,-3);
+        if (!ready || relocated || hutTurns!=0 || CurrentHutOrigin!=new Vector2Int(2,2) ||
+            PreviewHutMove(origin,1)!=CampGrid.Site.Ready) return false;
+        relocated=true;
+        hutOrigin=origin;
+        hutTurns=1;
+        Commit();
+        return !SavePending;
+    }
+
+    public bool CheckRelocation()
+    {
+        if (!ready || !relocated || hutTurns!=1 || CurrentHutOrigin!=new Vector2Int(-1,-3)) return false;
+        var door = new Vector2Int(-2,-2);
+        var shaderDoor = terrain.GetVector("_Door");
+        if (!CanStand(door) || shaderDoor.x!=door.x || shaderDoor.y!=door.y ||
+            Vector3.Distance(hutModel.position,new Vector3(-2+1.9248f,0,-2))>.001f ||
+            Vector3.Angle(hutModel.forward,Vector3.right)>.1f) return false;
+        foreach(var cell in hut.Plot.allPositionsWithin) if (!CanStand(cell)) return false;
+        foreach(var cell in new RectInt(-1,-3,3,3).allPositionsWithin) if (CanStand(cell)) return false;
+        Debug.Log($"RELOCATED origin={CurrentHutOrigin} turns={hutTurns} door={door} model={hutModel.position:F3}");
+        return !SavePending;
+    }
+
     public bool ProbeMove(CampGrid.Site expected)
     {
         if (PreviewHutMove(new Vector2Int(-4,-2),0)!=CampGrid.Site.Blocked ||
@@ -418,6 +445,9 @@ public class SaveProbe : MonoBehaviour
         else if (stage == "restored")
             End(c.Wood==6 && c.Beds==3 && c.HutComplete && !c.PendingCelebration &&
                 c.Celebrations==0 && c.VisibleGain=="" && Idle());
+        else if (stage=="seedMove") End(c.SeedRelocation() && c.Wood==6 && c.Beds==3);
+        else if (stage=="readMove") End(c.CheckRelocation() && c.Wood==6 && c.Stone==4 &&
+            c.Grass==1 && c.Beds==3 && Idle() && !c.PendingCelebration && c.Celebrations==0);
         else if (stage == "start")
         {
             var dir = System.IO.Path.Combine(Application.persistentDataPath,"IslandVillage","Player");

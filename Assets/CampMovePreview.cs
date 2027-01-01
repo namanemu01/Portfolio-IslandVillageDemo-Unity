@@ -22,7 +22,7 @@ public sealed partial class Camp
         {
             if (!part.bounds.IntersectRay(ray)) continue;
             selected = -1;
-            ShowMovePreview(hut.Plot.min,0);
+            ShowMovePreview(CurrentHutOrigin,hutTurns);
             return Moving;
         }
         return false;

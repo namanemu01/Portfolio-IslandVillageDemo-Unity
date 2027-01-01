@@ -48,7 +48,12 @@ public sealed partial class Camp
         if (data.hutStartedMs > 0)
         {
             var plan = HutPlan.Parse(data.paidPlan, legacy:true);
-            foreach (var cell in plan.Plot.allPositionsWithin)
+            var site = plan.Candidate(data.relocated ? data.hutOrigin : plan.Plot.min,data.hutTurns);
+            if (data.relocated && (data.hutOrigin.x < -4 || data.hutOrigin.x > 4 ||
+                data.hutOrigin.y < -4 || data.hutOrigin.y > 4 || CoversMat(site) ||
+                cells.PreviewPlacement(site,Array.ConvertAll(data.residents,r=>r.cell))!=CampGrid.Site.Ready))
+                throw new InvalidDataException("Invalid moved footprint or entrance");
+            foreach (var cell in site.plot.allPositionsWithin)
             {
                 if (!cells.CanStand(cell)) throw new InvalidDataException("Occupied hut plot");
                 cells.SetBlocked(cell,true);
@@ -95,6 +100,9 @@ public sealed partial class Camp
                 HutComplete = data.hutComplete;
                 hutStartedMs = data.hutStartedMs;
                 hut = HutPlan.Parse(data.paidPlan, legacy:true);
+                relocated = data.relocated;
+                hutOrigin = data.hutOrigin;
+                hutTurns = data.hutTurns;
                 ReserveHut();
             }
             if (store.Recovered) saveStatus = "Recovered previous save";
@@ -123,6 +131,7 @@ public sealed partial class Camp
         try
         {
             store.Save(new CampSnapshot {
+                relocated = relocated, hutOrigin = hutOrigin, hutTurns = hutTurns,
                 hutStartedMs = hutStartedMs, hutComplete = HutComplete, pendingCelebration = PendingCelebration, paidPlan = HasHut ? JsonUtility.ToJson(hut) : null,
                 savedAtMs = NowMs(), residents = residents, harvest = harvest.Capture()
             });

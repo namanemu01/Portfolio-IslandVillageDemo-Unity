@@ -1,3 +1,6 @@
+## 2027-01-02 B1 存档兼容（已介绍，未考核）
+Camp.Commit → CampStore.Save，重启后 Camp.OpenCamp → CampStore.Load → Decode → ReserveHut。面试问：加入搬迁字段为什么还要升版本？答：旧版会忽略新址和朝向，再保存就可能丢掉搬迁结果。搬迁后写 v3 让旧版拒绝写入，原址仍写 v2。可选查看 SaveCases 中朝向 4 触发备用档的断言。
+
 ## 2027-01-02 B1 窗口边界（已介绍，未考核）
 CampInput.Pointer → CancelGesture → Camp.HideMovePreview。面试问：为什么指针离开时不立即取消？答：按住滑出可能还会回来。忽略屏外采样，屏外释放才终止试摆，避免建筑跳远。可选查看 SaveProbe 的 MOVE_OUTSIDE 断言。
 

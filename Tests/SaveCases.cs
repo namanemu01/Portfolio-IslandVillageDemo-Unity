@@ -105,6 +105,49 @@ static class SaveCases
         Require(!HarvestRules.Restore(map, () => 1000L, v2.harvest).Occupied("G1") && v2.harvest.grass == 0);
         Debug.Log("Migration v2 occupied passed");
 
+        // Fixed-site A4 JSON predates all three relocation fields.
+        var fixedHome = Capture();
+        fixedHome.schemaVersion=2;
+        fixedHome.mapVersion=CampStore.MapVersion;
+        fixedHome.revision=1;
+        fixedHome.hutStartedMs=1;
+        fixedHome.hutComplete=true;
+        fixedHome.paidPlan=Resources.Load<TextAsset>("FirstHut").text;
+        string oldPayload=JsonUtility.ToJson(fixedHome);
+        int first=oldPayload.IndexOf(nameof(CampSnapshot.relocated),StringComparison.Ordinal);
+        int last=oldPayload.IndexOf(nameof(CampSnapshot.hutComplete),StringComparison.Ordinal);
+        oldPayload=oldPayload.Remove(first,last-first);
+        var placementFolder=folder+"-placement";
+        Directory.CreateDirectory(placementFolder);
+        void Slot(string payload,int slot)
+        {
+            var file=new FutureFile {payload=payload};
+            using(var sha=System.Security.Cryptography.SHA256.Create())
+                file.checksum=Convert.ToBase64String(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(payload)));
+            File.WriteAllText(Path.Combine(placementFolder,$"camp-{slot}.json"),JsonUtility.ToJson(file));
+        }
+        Slot(oldPayload,0);
+        var placements=new CampStore(placementFolder);
+        var home=placements.Load(Validate);
+        Require(!home.relocated && home.hutTurns==0 && home.paidPlan==fixedHome.paidPlan);
+        home.relocated=true;
+        home.hutTurns=4;
+        home.revision=2;
+        Slot(JsonUtility.ToJson(home),1);
+        home=placements.Load(Validate);
+        Require(placements.Recovered && home.revision==1 && !home.relocated);
+        for(int turn=0;turn<4;turn++)
+        {
+            home.relocated=true;
+            home.hutOrigin=new Vector2Int(-1,-3);
+            home.hutTurns=turn;
+            placements.Save(home);
+            home=placements.Load(Validate);
+            Require(home.relocated && home.hutTurns==turn && home.hutOrigin==new Vector2Int(-1,-3)
+                && home.paidPlan==fixedHome.paidPlan);
+        }
+        Debug.Log("B1 SAVE fixed A4, invalid turn fallback and four rotations OK");
+
         // Simulate an intact newer version alongside an older readable backup.
         var future = Capture();
         future.schemaVersion = CampStore.Schema + 1;

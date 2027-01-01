@@ -19,6 +19,9 @@ public sealed class CampSnapshot
     public int schemaVersion, mapVersion;
     public long revision, savedAtMs, hutStartedMs;
     public string paidPlan;
+    public bool relocated;
+    public Vector2Int hutOrigin;
+    public int hutTurns;
     public bool hutComplete, pendingCelebration;
     public Resident[] residents;
     public HarvestRules.Snapshot harvest;
@@ -33,7 +36,8 @@ public sealed class CampStore
         public string payload, checksum;
     }
 
-    public const int Schema = 2, MapVersion = 3;
+    public const int Schema = 3, MapVersion = 3;
+    const int FixedHutSchema = 2;
     readonly string directory;
     int current = -1;
     long revision;
@@ -58,10 +62,20 @@ public sealed class CampStore
         if (state == null) throw new InvalidDataException("Missing save data");
         if (state.schemaVersion == 1)
         {
-            state.schemaVersion = Schema;
+            state.schemaVersion = FixedHutSchema;
             state.hutStartedMs = 0;
             state.paidPlan = null;
         }
+        if (state.schemaVersion == FixedHutSchema)
+        {
+            state.relocated = false;
+            state.hutOrigin = default;
+            state.hutTurns = 0;
+            state.schemaVersion = Schema;
+        }
+        else if (state.schemaVersion == Schema && (!state.relocated || !state.hutComplete ||
+            state.hutTurns<0 || state.hutTurns>3))
+            throw new InvalidDataException("Invalid relocated hut");
         if (state.schemaVersion == Schema && state.mapVersion == 1)
         {
             // The old permanent obstacle at (1,1) becomes S1. No resident can occupy it.
@@ -125,7 +139,8 @@ public sealed class CampStore
     public void Save(CampSnapshot state)
     {
         if (!writable) throw new InvalidOperationException("Load a compatible save before writing");
-        state.schemaVersion = Schema;
+        // Older players must refuse moved homes, but can still read unmoved saves.
+        state.schemaVersion = state.relocated ? Schema : FixedHutSchema;
         state.mapVersion = MapVersion;
         state.revision = checked(revision + 1);
         var payload = JsonUtility.ToJson(state);
