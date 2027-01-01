@@ -11,6 +11,19 @@ public sealed partial class Camp
         if (!Building || work.job==0) throw new System.InvalidOperationException("Missing concurrent jobs");
         hutStartedMs = work.arrivalMs + work.workMs - hut.durationMs;
     }
+
+    public bool CheckDefaultFraming()
+    {
+        // A conservative upper bound for the unrotated, 45-degree startup camera.
+        float clearance = Screen.height;
+        foreach (var part in hutModel.GetComponentsInChildren<MeshRenderer>())
+            clearance = Mathf.Min(clearance,Screen.height-view.WorldToScreenPoint(part.bounds.max).y);
+        var label = CelebrationBounds;
+        Debug.Log($"FRAMING size={view.orthographicSize} pivot={pivot.position} yaw={pivot.eulerAngles.y} roofMargin={clearance} label={label}");
+        return view.orthographicSize==5 && pivot.position==Vector3.zero &&
+            pivot.rotation==Quaternion.identity && clearance>=0 && clearance<Screen.height &&
+            label.yMin>=38 && label.yMax<=Screen.height && label.xMin>=0 && label.xMax<=Screen.width;
+    }
 }
 
 // Inject only into a disposable Windows build with a dedicated product name.
@@ -187,6 +200,8 @@ public class SaveProbe : MonoBehaviour
             !c.IsResourceActive("T7") && !c.IsResourceActive("S1") && !c.IsResourceActive("G1") && Idle());
         else if (stage == "simultaneous")
         {
+            // Keep real wheel events from changing the baseline during a visible probe.
+            c.GetComponent<CampInput>().enabled=false;
             if (!c.StartHut()) { End(false); yield break; }
             Send("T8");
             c.AlignCompletion("T8");
@@ -213,7 +228,17 @@ public class SaveProbe : MonoBehaviour
                 yield return new WaitForEndOfFrame();
             } while (Time.realtimeSinceStartup-start<.45f);
             Debug.Log($"SIMULTANEOUS together={together} peak={peak} celebrations={c.Celebrations}");
-            End(together && peak>.001f && peak<.25f && c.Celebrations==1 && !c.PendingCelebration);
+            bool framed = c.CheckDefaultFraming();
+            if (System.Array.IndexOf(args,"-captureHud")>=0)
+            {
+                cam.orthographicSize=3;
+                yield return new WaitForEndOfFrame();
+                var near=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes("near-celebration.png",near.EncodeToPNG());
+                Destroy(near);
+                cam.orthographicSize=5;
+            }
+            End(framed && together && peak>.001f && peak<.25f && c.Celebrations==1 && !c.PendingCelebration);
         }
         else if (stage == "restored")
             End(c.Wood==6 && c.Beds==3 && c.HutComplete && !c.PendingCelebration &&

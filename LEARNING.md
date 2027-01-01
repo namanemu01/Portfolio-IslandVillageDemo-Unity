@@ -1,3 +1,6 @@
+## 2027-01-02 正交构图（已介绍，未考核）
+Tests/SaveProbe.cs → CheckDefaultFraming → Camera.WorldToScreenPoint。问：如何判断屋顶是否超出屏幕？答：固定默认朝向，将包围盒最高最远处投影，屏高减去投影 y 得到保守上边距。可选比较尺寸 5 和 3 的实拍。
+
 ## 2027-01-02 同帧回归（已介绍，未考核）
 Tests/SaveProbe.cs 中 AlignCompletion → Camp.Advance → Commit → Celebrate。问：如何稳定重现两个任务同时完成？答：在隔离测试存档里用采集截止时间减去施工时长得到施工起点，再观察第一次状态变化和重启。可选练习：解释为何只检查最终库存无法证明同帧完成。
 
