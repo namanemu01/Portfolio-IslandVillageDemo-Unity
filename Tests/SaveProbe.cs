@@ -2,17 +2,31 @@ using UnityEngine;
 using System.Collections;
 using System.IO;
 
+// Only compiled in the disposable probe. Align deadlines without changing the system clock.
+public sealed partial class Camp
+{
+    public void AlignCompletion(string id)
+    {
+        var work = harvest.Read(id);
+        if (!Building || work.job==0) throw new System.InvalidOperationException("Missing concurrent jobs");
+        hutStartedMs = work.arrivalMs + work.workMs - hut.durationMs;
+    }
+}
+
 // Inject only into a disposable Windows build with a dedicated product name.
 public class SaveProbe : MonoBehaviour
 {
     public static string Profile => System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-defaultView") >= 0
-        ? "DefaultView" : "Player";
+        ? "DefaultView" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-combined") >= 0
+        ? "Combined" : "Player";
 
-    // Fork the completed, unacknowledged hut before Camp loads either slot.
+    // Copy only on the first run of each scenario. Restarts must read their own writes.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    static void ForkDefaultView()
+    static void ForkProfile()
     {
-        if (Profile != "DefaultView" || System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"hud") < 0) return;
+        var args = System.Environment.GetCommandLineArgs();
+        if (!(Profile=="DefaultView" && System.Array.IndexOf(args,"hud")>=0) &&
+            !(Profile=="Combined" && System.Array.IndexOf(args,"simultaneous")>=0)) return;
         var root = Path.Combine(Application.persistentDataPath,"IslandVillage");
         var destination = Path.Combine(root,Profile);
         Directory.CreateDirectory(destination);
@@ -171,6 +185,39 @@ public class SaveProbe : MonoBehaviour
         }
         else if (stage == "verify") End(c.Wood == 15 && c.Stone == 4 && c.Grass == 1 &&
             !c.IsResourceActive("T7") && !c.IsResourceActive("S1") && !c.IsResourceActive("G1") && Idle());
+        else if (stage == "simultaneous")
+        {
+            if (!c.StartHut()) { End(false); yield break; }
+            Send("T8");
+            c.AlignCompletion("T8");
+            float deadline = Time.realtimeSinceStartup+12;
+            while (c.Wood==3 && !c.HutComplete && Time.realtimeSinceStartup<deadline)
+                yield return new WaitForEndOfFrame();
+            bool together = c.HutComplete && c.Celebrations==1 && c.Wood==6 &&
+                c.VisibleGain=="Wood +3" && c.Beds==3 && Idle() && !c.SavePending;
+            float peak=0;
+            var buffer=new float[1024];
+            float start=Time.realtimeSinceStartup;
+            bool capture=System.Array.IndexOf(args,"-captureHud")>=0;
+            do
+            {
+                AudioListener.GetOutputData(buffer,0);
+                foreach(var v in buffer) peak=Mathf.Max(peak,Mathf.Abs(v));
+                if (capture && Time.realtimeSinceStartup-start>.12f)
+                {
+                    var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes("simultaneous.png",frame.EncodeToPNG());
+                    Destroy(frame);
+                    capture=false;
+                }
+                yield return new WaitForEndOfFrame();
+            } while (Time.realtimeSinceStartup-start<.45f);
+            Debug.Log($"SIMULTANEOUS together={together} peak={peak} celebrations={c.Celebrations}");
+            End(together && peak>.001f && peak<.25f && c.Celebrations==1 && !c.PendingCelebration);
+        }
+        else if (stage == "restored")
+            End(c.Wood==6 && c.Beds==3 && c.HutComplete && !c.PendingCelebration &&
+                c.Celebrations==0 && c.VisibleGain=="" && Idle());
         else if (stage == "start")
         {
             var dir = System.IO.Path.Combine(Application.persistentDataPath,"IslandVillage","Player");

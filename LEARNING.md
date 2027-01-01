@@ -1,3 +1,6 @@
+## 2027-01-02 同帧回归（已介绍，未考核）
+Tests/SaveProbe.cs 中 AlignCompletion → Camp.Advance → Commit → Celebrate。问：如何稳定重现两个任务同时完成？答：在隔离测试存档里用采集截止时间减去施工时长得到施工起点，再观察第一次状态变化和重启。可选练习：解释为何只检查最终库存无法证明同帧完成。
+
 ## 2027-01-02 采集音效（已介绍，未考核）
 Camp.Advance → RecordGain → PlayPickup。问：已有 isPlaying，为何还要检查 dspTime？答：同帧请求可能早于音频线程开始播放，额外记录下一次允许播放的时间可阻止密集重触发。可选对比两行 PICKUP 峰值。
 
