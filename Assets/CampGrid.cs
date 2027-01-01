@@ -20,6 +20,67 @@ public sealed class CampGrid
     // Preview only. Test the route with the future walls already blocking movement.
     public enum Site { Blocked, NoAccess, NeedWood, Ready }
 
+    // B1: this grid contains terrain obstacles only. Houses are supplied separately
+    // so moving one never releases a resource cell or another house's footprint.
+    public readonly struct House
+    {
+        public readonly RectInt plot;
+        public readonly Vector2Int door;
+        public House(RectInt plot, Vector2Int door)
+        {
+            this.plot = plot;
+            this.door = door;
+        }
+    }
+
+    public Site PreviewPlacement(House candidate, IReadOnlyList<House> houses,
+        IReadOnlyList<Vector2Int> residents, int movingIndex = -1)
+    {
+        if (movingIndex < -1 || movingIndex >= houses.Count) return Site.Blocked;
+        var future = new CampGrid();
+        future.blocked.UnionWith(blocked);
+        var doors = new HashSet<Vector2Int>();
+        for (int i=0; i<=houses.Count; i++)
+        {
+            if (i==movingIndex) continue;
+            var house = i==houses.Count ? candidate : houses[i];
+            RectInt plot = house.plot;
+            if (plot.width<1 || plot.height<1 || plot.width>9 || plot.height>9 ||
+                !future.CanStand(plot.min) || !future.CanStand(plot.max-Vector2Int.one))
+                return Site.Blocked;
+            foreach (var cell in plot.allPositionsWithin)
+            {
+                if (!future.CanStand(cell)) return Site.Blocked;
+                future.SetBlocked(cell,true);
+            }
+            if (plot.Contains(house.door) ||
+                !System.Array.Exists(Directions, step => plot.Contains(house.door+step)))
+                return Site.NoAccess;
+            doors.Add(house.door);
+        }
+
+        // As in A4, each door needs a path from at least one resident.
+        var seen = new HashSet<Vector2Int>();
+        var queue = new Queue<Vector2Int>();
+        foreach (var start in residents)
+        {
+            if (!future.CanStand(start)) return Site.Blocked;
+            if (seen.Add(start)) queue.Enqueue(start);
+        }
+        while (queue.Count>0)
+        {
+            var cell = queue.Dequeue();
+            doors.Remove(cell);
+            if (doors.Count==0) return Site.Ready;
+            foreach (var step in Directions)
+            {
+                var next = cell+step;
+                if (future.CanStand(next) && seen.Add(next)) queue.Enqueue(next);
+            }
+        }
+        return Site.NoAccess;
+    }
+
     public Site CheckHut(RectInt plot, Vector2Int door, int wood, int cost, IEnumerable<Vector2Int> residents)
     {
         if (plot.width < 3 || plot.height < 1 || cost <= 0 ||

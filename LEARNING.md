@@ -1,3 +1,6 @@
+## 2027-01-02 B1 多源广度优先搜索（已介绍，未考核）
+Tests/CampSmoke.PlacementCases → CampGrid.PreviewPlacement → CanStand。问：新屋门口有空地为什么仍不能确认？答：新屋可能切断旧屋的唯一通路。把居民格一起放进队列，在未来占地上扩展四邻格，检查所有门前格是否都被访问。可选实验：把 (1,-4) 再封上，预测原屋是否可达。
+
 ## 2027-01-02 评审包（已介绍，未考核）
 Tests/build_a4.ps1 → A4PlayerBuild.Run → BuildPipeline.BuildPlayer。问：复制到另一个文件夹能得到新档吗？答：同账户下相同公司名与产品名仍共用 persistentDataPath，测试包通过独立产品名隔离。可选比较 SaveProbeBuild 与 A4PlayerBuild 的 productName。
 

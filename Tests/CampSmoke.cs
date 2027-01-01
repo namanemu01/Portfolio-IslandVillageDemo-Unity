@@ -12,10 +12,50 @@ static class CampSmoke
     public static void Run() {
         HarvestCases.Run();
         SaveCases.Run();
+        PlacementCases();
         EditorApplication.ExecuteMenuItem("Island/Open Camp");
         SessionState.SetBool("smoke",true);
         EditorApplication.delayCall += () => EditorApplication.EnterPlaymode();
     }
+    static void PlacementCases()
+    {
+        var grid = new CampGrid();
+        var starts = new[]{new Vector2Int(-3,-3)};
+        var old = new CampGrid.House(new RectInt(2,1,3,3),new Vector2Int(3,0));
+        var houses = new[]{old};
+        var center = new RectInt(-1,-1,3,3);
+        var door = new Vector2Int(0,-2);
+        var proposal = new CampGrid.House(center,door);
+        void Expect(CampGrid.House h, CampGrid.Site expected, string name, int moving=-1)
+        {
+            var result = grid.PreviewPlacement(h,houses,starts,moving);
+            if (result!=expected) throw new Exception($"B1 {name}: {result} expected {expected}");
+            Debug.Log("B1 OK "+name);
+        }
+        Expect(proposal,CampGrid.Site.Ready,"open");
+        Expect(old,CampGrid.Site.Blocked,"overlap");
+        grid.SetBlocked(door,true);
+        Expect(proposal,CampGrid.Site.NoAccess,"blocked entrance");
+        Expect(new CampGrid.House(center,new Vector2Int(-2,0)),CampGrid.Site.Ready,"rotated entrance");
+        grid.SetBlocked(door,false);
+        // x=1 is a barrier except for the proposal's footprint.
+        for(int y=-4;y<=4;y++) if(Math.Abs(y)>1) grid.SetBlocked(new Vector2Int(1,y),true);
+        Expect(new CampGrid.House(new RectInt(-4,1,3,3),new Vector2Int(-3,0)),
+            CampGrid.Site.Ready,"original corridor open");
+        Expect(proposal,CampGrid.Site.NoAccess,"last path to existing house closed");
+        grid.SetBlocked(new Vector2Int(1,-4),false);
+        Expect(proposal,CampGrid.Site.Ready,"detour");
+        var shifted = new CampGrid.House(new RectInt(2,0,3,3),new Vector2Int(3,-1));
+        Expect(shifted,CampGrid.Site.Blocked,"partial overlap");
+        Expect(shifted,CampGrid.Site.Ready,"reuse own footprint",0);
+        Expect(new CampGrid.House(new RectInt(3,0,3,3),new Vector2Int(4,-1)),CampGrid.Site.Blocked,"outside",0);
+        Expect(proposal,CampGrid.Site.Blocked,"invalid move handle",1);
+        if (!grid.CanStand(Vector2Int.zero) || !grid.CanStand(old.door) ||
+            grid.CanStand(new Vector2Int(1,3)) || houses[0].plot!=old.plot || houses[0].door!=old.door)
+            throw new Exception("B1 cancelled preview mutated source");
+        Debug.Log("B1 OK cancel");
+    }
+
     static int phase, captured;
     static void Check(bool ok,string label) {
         if (!ok) throw new Exception(label);
