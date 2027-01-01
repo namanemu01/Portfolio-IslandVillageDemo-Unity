@@ -11,8 +11,36 @@ public sealed partial class Camp
     public bool Moving => moveGhost && moveGhost.gameObject.activeSelf;
     public Vector2Int MoveOrigin => moveSite.plot.min;
     public int MoveTurns { get; private set; }
-    public Rect RotateButton => new Rect(Screen.width*.5f-112,Screen.height-54,108,42);
-    public Rect CancelButton => new Rect(Screen.width*.5f+4,Screen.height-54,108,42);
+    float MoveWidth => Mathf.Min(112,Screen.width/3f);
+    Rect MoveButton(int offset) => new Rect(Screen.width*.5f+(offset-.5f)*MoveWidth+2,Screen.height-54,MoveWidth-4,42);
+    public Rect RotateButton => MoveButton(-1);
+    public Rect CancelButton => MoveButton(0);
+    public Rect ConfirmMoveButton => MoveButton(1);
+
+    public bool ConfirmMove()
+    {
+        // Residents may have stepped into the preview since the last drag.
+        if (!Moving || ShowMovePreview(MoveOrigin,MoveTurns)!=CampGrid.Site.Ready) return false;
+        if (CurrentHutOrigin!=MoveOrigin || hutTurns!=MoveTurns)
+        {
+            var previous = (relocated,hutOrigin,hutTurns);
+            (relocated,hutOrigin,hutTurns) = (true,MoveOrigin,MoveTurns);
+            Commit();
+            if (dirty)
+            {
+                // The regular save retry must write the original pose.
+                (relocated,hutOrigin,hutTurns) = previous;
+                HideMovePreview();
+                Notify("Move failed. Hut kept in place.");
+                return false;
+            }
+            grid.ReplaceHouse(0,moveSite);
+            PlaceHut02(hutModel,moveSite);
+            terrain.SetVector("_Door",new Vector4(moveSite.door.x,moveSite.door.y,0,0));
+        }
+        HideMovePreview();
+        return true;
+    }
 
     public bool BeginMove(Vector2 point)
     {
@@ -121,5 +149,8 @@ public sealed partial class Camp
             "Keep entrances accessible" : "Site blocked");
         GUI.Box(RotateButton,"Rotate 90°");
         GUI.Box(CancelButton,"Cancel");
+        GUI.enabled = valid;
+        GUI.Box(ConfirmMoveButton,"Confirm");
+        GUI.enabled = true;
     }
 }

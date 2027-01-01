@@ -41,6 +41,7 @@ public sealed class CampGrid
 
     // Only after validation or restoring an already paid plan.
     public void ReserveHouse(House house) => houses.Add(house);
+    internal void ReplaceHouse(int index, House house) => houses[index] = house;
 
     public Site PreviewPlacement(House candidate, IReadOnlyList<Vector2Int> residents, int movingIndex = -1)
     {

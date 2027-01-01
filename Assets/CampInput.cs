@@ -14,7 +14,7 @@ public sealed class CampInput : MonoBehaviour
     float pressedAt;
     bool holdChecked;
     Vector2Int dragOrigin;
-    enum MoveControl { Map, Rotate, Cancel }
+    enum MoveControl { Map, Rotate, Cancel, Confirm }
     MoveControl pressedControl;
 
     MoveControl ControlAt(Vector2 p)
@@ -22,6 +22,7 @@ public sealed class CampInput : MonoBehaviour
         p.y = Screen.height-p.y;
         if (camp.RotateButton.Contains(p)) return MoveControl.Rotate;
         if (camp.CancelButton.Contains(p)) return MoveControl.Cancel;
+        if (camp.ConfirmMoveButton.Contains(p)) return MoveControl.Confirm;
         return MoveControl.Map;
     }
 
@@ -43,6 +44,7 @@ public sealed class CampInput : MonoBehaviour
         tracking = false;
         if (dragged || ControlAt(point)!=pressedControl) return;
         if (pressedControl==MoveControl.Cancel) camp.HideMovePreview();
+        else if (pressedControl==MoveControl.Confirm) camp.ConfirmMove();
         else if (pressedControl==MoveControl.Rotate) camp.ShowMovePreview(camp.MoveOrigin,camp.MoveTurns+1);
     }
     bool HitsBuild(Vector2 p) => (camp.BuildButton.Contains(new Vector2(p.x, Screen.height-p.y)) || camp.Marker.Contains(new Vector2(p.x, Screen.height-p.y))) && !HitsAxe(p);

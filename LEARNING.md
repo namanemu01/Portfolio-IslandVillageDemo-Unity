@@ -1,3 +1,6 @@
+## 2027-01-02 B1 确认搬迁（已介绍，未考核）
+CampInput.MovePointer → Camp.ConfirmMove → ShowMovePreview → PreviewHutMove，随后 Commit 成功才 ReplaceHouse 和 PlaceHut02。面试问：绿色预览为什么还要复检？答：玩家拖动期间工人可能开始进入地块，确认时要检查当前格和下一步。可选看 SaveProbe.ProbeMoveFailure 如何模拟抢占和锁档。
+
 ## 2027-01-02 B1 存档兼容（已介绍，未考核）
 Camp.Commit → CampStore.Save，重启后 Camp.OpenCamp → CampStore.Load → Decode → ReserveHut。面试问：加入搬迁字段为什么还要升版本？答：旧版会忽略新址和朝向，再保存就可能丢掉搬迁结果。搬迁后写 v3 让旧版拒绝写入，原址仍写 v2。可选查看 SaveCases 中朝向 4 触发备用档的断言。
 

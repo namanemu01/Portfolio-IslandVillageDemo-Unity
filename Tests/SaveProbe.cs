@@ -5,17 +5,26 @@ using System.IO;
 // Only compiled in the disposable probe. Align deadlines without changing the system clock.
 public sealed partial class Camp
 {
-    // Simulate the saved state only. The player-facing move transaction is separate.
-    public bool SeedRelocation()
+    public bool ProbeMoveFailure()
     {
         var origin = new Vector2Int(-1,-3);
         if (!ready || relocated || hutTurns!=0 || CurrentHutOrigin!=new Vector2Int(2,2) ||
             PreviewHutMove(origin,1)!=CampGrid.Site.Ready) return false;
-        relocated=true;
-        hutOrigin=origin;
-        hutTurns=1;
+        var before=hutModel.position;
+        ShowMovePreview(origin,1);
+        var worker=residents[0];
+        residents[0].next=origin;
+        residents[0].nextStepMs=1;
+        bool blocked=!ConfirmMove() && Moving && !relocated;
+        residents[0]=worker;
+        if (!blocked) return false;
+        using(File.OpenRead(Path.Combine(SaveDirectory(),"camp-0.json")))
+        using(File.OpenRead(Path.Combine(SaveDirectory(),"camp-1.json")))
+            if (ConfirmMove() || !SavePending || Moving || relocated || hutModel.position!=before ||
+                !CanStand(origin) || CanStand(CurrentHutOrigin)) return false;
         Commit();
-        return !SavePending;
+        Debug.Log("MOVE recheck and locked save rollback OK");
+        return !SavePending && !relocated;
     }
 
     public bool CheckRelocation()
@@ -349,8 +358,9 @@ public class SaveProbe : MonoBehaviour
             }
             End(framed && together && peak>.001f && peak<.25f && c.Celebrations==1 && !c.PendingCelebration);
         }
-        else if (stage == "preview")
+        else if (stage == "preview" || stage=="seedMove")
         {
+            if (stage=="seedMove" && !c.ProbeMoveFailure()) { End(false); yield break; }
             var controls=c.GetComponent<CampInput>();
             controls.enabled=false;
             foreach (var state in new[]{CampGrid.Site.Ready,CampGrid.Site.NoAccess,CampGrid.Site.Blocked})
@@ -390,6 +400,12 @@ public class SaveProbe : MonoBehaviour
             if (c.MoveOrigin!=new Vector2Int(-1,-3)) { End(false); yield break; }
             Click(c.RotateButton);
             if (c.MoveTurns!=1) { End(false); yield break; }
+            if (stage=="seedMove")
+            {
+                Click(c.ConfirmMoveButton);
+                End(!c.Moving && !c.ConfirmMove() && c.CheckRelocation() && c.Wood==6 && c.Beds==3);
+                yield break;
+            }
             yield return new WaitForEndOfFrame();
             if (System.Array.IndexOf(args,"-captureHud")>=0)
             {
@@ -445,7 +461,6 @@ public class SaveProbe : MonoBehaviour
         else if (stage == "restored")
             End(c.Wood==6 && c.Beds==3 && c.HutComplete && !c.PendingCelebration &&
                 c.Celebrations==0 && c.VisibleGain=="" && Idle());
-        else if (stage=="seedMove") End(c.SeedRelocation() && c.Wood==6 && c.Beds==3);
         else if (stage=="readMove") End(c.CheckRelocation() && c.Wood==6 && c.Stone==4 &&
             c.Grass==1 && c.Beds==3 && Idle() && !c.PendingCelebration && c.Celebrations==0);
         else if (stage == "start")
