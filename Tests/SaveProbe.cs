@@ -12,6 +12,30 @@ public sealed partial class Camp
         hutStartedMs = work.arrivalMs + work.workMs - hut.durationMs;
     }
 
+    public bool CheckSparkClearance()
+    {
+        var roof = view.WorldToScreenPoint(hutModel.position+Vector3.up*2.2f);
+        int oldHidden=0, hidden=0;
+        for (int step=0; step<90; step++)
+        {
+            float t=step/90f;
+            var label=RoofLabel(24*t);
+            int oldCount=0;
+            for(int i=0;i<SparkCount;i++)
+            {
+                float a=i*2.4f;
+                var old=new Rect(roof.x+Mathf.Cos(a)*90*t,Screen.height-roof.y-16+
+                    Mathf.Sin(a)*70*t+65*t*t,5,5);
+                if(label.Contains(old.center)) oldCount++;
+                if(label.Overlaps(SparkBounds(label,i,t))) hidden++;
+            }
+            if(oldCount==SparkCount) oldHidden++;
+            if(step%15==0) Debug.Log($"SPARK step={step} oldCentersCovered={oldCount}");
+        }
+        Debug.Log($"SPARK oldAllCentersCoveredSteps={oldHidden} newIntersections={hidden}");
+        return hidden==0;
+    }
+
     public bool CheckDefaultFraming()
     {
         // A conservative upper bound for the unrotated, 45-degree startup camera.
@@ -228,9 +252,13 @@ public class SaveProbe : MonoBehaviour
                 yield return new WaitForEndOfFrame();
             } while (Time.realtimeSinceStartup-start<.45f);
             Debug.Log($"SIMULTANEOUS together={together} peak={peak} celebrations={c.Celebrations}");
-            bool framed = c.CheckDefaultFraming();
+            bool framed = c.CheckDefaultFraming() && c.CheckSparkClearance();
             if (System.Array.IndexOf(args,"-captureHud")>=0)
             {
+                while (Time.realtimeSinceStartup-start<.75f) yield return new WaitForEndOfFrame();
+                var middle=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes("spark-middle.png",middle.EncodeToPNG());
+                Destroy(middle);
                 cam.orthographicSize=3;
                 yield return new WaitForEndOfFrame();
                 var near=ScreenCapture.CaptureScreenshotAsTexture();

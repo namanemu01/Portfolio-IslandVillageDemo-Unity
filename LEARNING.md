@@ -1,3 +1,6 @@
+## 2027-01-02 庆祝动画（已介绍，未考核）
+Camp.DrawCelebration → SparkBounds → GUI.DrawTexture。问：为什么粒子在播放却看不到？答：后绘制的标签盖住了粒子。让发射点位于标签外，再按粒子矩形与标签是否相交做回归。可选练习：比较开始和中段截图，找出重力项 78*t*t 对纵向位移的影响。
+
 ## 2027-01-02 正交构图（已介绍，未考核）
 Tests/SaveProbe.cs → CheckDefaultFraming → Camera.WorldToScreenPoint。问：如何判断屋顶是否超出屏幕？答：固定默认朝向，将包围盒最高最远处投影，屏高减去投影 y 得到保守上边距。可选比较尺寸 5 和 3 的实拍。
 

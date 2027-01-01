@@ -78,25 +78,42 @@ public sealed partial class Camp
         GUI.color = saved;
     }
 
+    const int SparkCount = 18;
+
+    static Rect SparkBounds(Rect label, int i, float t)
+    {
+        // Two fans launched clear of the text, with constant downward acceleration.
+        int lane = i/2;
+        float side = i%2==0 ? -1 : 1;
+        float edge = side<0 ? label.xMin : label.xMax;
+        float x = edge + side*(6 + lane%3*4 + (36 + lane%4*12)*t);
+        float y = label.center.y + (lane-4)*3 + (lane-4)*17*t + 78*t*t;
+        float size = lane%3==0 ? 5 : 4;
+        return new Rect(x-size/2,y-size/2,size,size);
+    }
+
     void DrawCelebration()
     {
         if (PendingCelebration) BedLabel(Marker,Color.white);
         float remaining = effectEnd-Time.unscaledTime;
         if (remaining<=0 || !hutModel) return;
-        var p = view.WorldToScreenPoint(hutModel.position + Vector3.up*2.2f);
+        var label = CelebrationBounds;
         float t = 1-remaining/1.5f;
         var old = GUI.color;
         GUI.color = Color.yellow;
         GUI.Box(new Rect(214,40,100,28),"Beds  +1");
 
-        for(int i=0;i<18;i++)
+        float alpha = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.45f,1,t));
+        for(int i=0;i<SparkCount;i++)
         {
-            float a = i*2.4f;
-            GUI.color = new Color(1,i%2==0?.85f:.5f,.22f,1-t);
-            GUI.DrawTexture(new Rect(p.x+Mathf.Cos(a)*90*t,Screen.height-p.y-16+
-                Mathf.Sin(a)*70*t+65*t*t,5,5),Texture2D.whiteTexture);
+            Rect spark = SparkBounds(label,i,t);
+            if (spark.yMin<38 || (spark.xMin<432 && spark.yMin<132)) continue;
+            GUI.color = new Color(.28f,.13f,.03f,alpha*.7f);
+            GUI.DrawTexture(new Rect(spark.x-1,spark.y,spark.width+2,spark.height+1),Texture2D.whiteTexture);
+            GUI.color = new Color(1,i/2%2==0?.92f:.63f,.23f,alpha);
+            GUI.DrawTexture(spark,Texture2D.whiteTexture);
         }
         GUI.color = old;
-        BedLabel(CelebrationBounds,Color.yellow);
+        BedLabel(label,Color.yellow);
     }
 }

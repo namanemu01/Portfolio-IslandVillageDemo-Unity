@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+2027-01-02 电脑端基于 207dd82。庆祝粒子改从床位标签两侧发射。SaveProbe-d33ccb6b961c464e90d99c94ed07d9de 可见包 17 阶段通过，90 组位置及两帧截图见 [对照](Tests/Evidence/A4Hud/README.md)。桌面版未更新，下一步整理 A4 样板联合评审证据及缺口。
+
 2027-01-02 电脑端基于 aa2eee4 复核构图。SaveProbe-ac7e8b577a344db38e67d5193eebe065 可见包 17 阶段通过。默认视角屋顶未出屏，近景才复现上一张图的裁切。保留正式镜头，详见 [对照](Tests/Evidence/A4Hud/README.md)。
 
 2027-01-02 电脑端基于 642ca4a 添加在线采集短敲击试音。SaveProbe-e7bcd7c6b59648258d7f7ab00982afc8 隐藏 Windows 包 15 阶段通过。four 首次静音无音源，木材到 9、12 时各追加同帧 8 次播放请求，单音源输出峰值均 0.06462，0.35 秒后停止。锁档异常为预期。桌面包未换。基于 9b0aa3b，SaveProbe-2bf2d08010354b5ca8d0746d7f8f917a 可见 Windows 包 17 阶段通过，采集和建屋同帧结算、重启不重播。见 [实拍](Tests/Evidence/A4Hud/README.md)。未验主观听感或手机。
