@@ -2,7 +2,7 @@
 
 ## 当前交接
 
-2027-01-01 电脑端 68dd9ab 目标提示。SaveProbe-b0e5ee0263aa4cf0841c9d8fdc9cc2cc 可见包 15 阶段通过，见 [实拍](Tests/Evidence/A4Hud/README.md)。桌面小岛开发/A4目标提示_68dd9ab 的 143 文件哈希通过，交付包未启动。下一步对照 SLICE 检查静音时采集成功与拒绝反馈。
+2027-01-01 电脑端 68dd9ab 目标提示。SaveProbe-b0e5ee0263aa4cf0841c9d8fdc9cc2cc 可见包 15 阶段通过，见 [实拍](Tests/Evidence/A4Hud/README.md)。桌面小岛开发/A4目标提示_68dd9ab 的 143 文件哈希通过，交付包未启动。基于 e42a073 增加在线采集库存差值提示，拒绝原因单列。CampCheck-21625-16239 通过 45 项，SaveProbe-674ddabec7034ee085a1b6dc0bb5e7ad 通过 15 阶段，见静音实拍。桌面版本未换。下一步核实并发收益与提示消退。
 
 2027-01-01 电脑端 50766c1。手机端碎石标准已快进到 20bc223。225° 树挡石已复现并修复，CampCheck-17646-27787 日志 45 个 PASS。同点重复点击切换资源为原型方案。SaveProbe-15ffd0544ce74c74bdc275ca64130aff 隐藏独立包 14 阶段通过，详见 [回归记录](Tests/Evidence/A4Hud/README.md)。桌面小岛开发/A4资源切换_50766c1 的 143 个文件哈希一致，未启动交付包。后续见目标提示。
 

@@ -15,6 +15,24 @@ public sealed partial class Camp : MonoBehaviour
     readonly string[] workerIds = { "R1", "R2" };
     string notice;
     float until;
+    float gainUntil;
+    int gainedWood, gainedStone, gainedGrass;
+    string gain;
+    public string VisibleGain => Time.time < gainUntil ? gain : "";
+
+    void RecordGain(int wood, int stone, int grass)
+    {
+        if (Time.time >= gainUntil) gainedWood = gainedStone = gainedGrass = 0;
+        gainedWood += wood;
+        gainedStone += stone;
+        gainedGrass += grass;
+        gain = "";
+        if (gainedWood > 0) gain += $"Wood +{gainedWood}  ";
+        if (gainedStone > 0) gain += $"Stone +{gainedStone}  ";
+        if (gainedGrass > 0) gain += $"Grass +{gainedGrass}";
+        gain = gain.TrimEnd();
+        gainUntil = Time.time + 2;
+    }
 
     string[] resourceIds;
     Vector3[] localPickPoints;
@@ -351,7 +369,7 @@ public sealed partial class Camp : MonoBehaviour
         if (!harvest.Occupied(key)) return;
         if (harvest.Read(key).job != 0)
         {
-            Notify("Already assigned");
+            Notify(key + " already assigned");
             return;
         }
 
@@ -369,7 +387,7 @@ public sealed partial class Camp : MonoBehaviour
         if (best < 0)
         {
             Notify(System.Array.TrueForAll(workerIds, id => harvest.TargetOf(id) != null)
-                ? "Both busy. Try again later or house more tourists." : "No path");
+                ? "Both busy. Try again later." : "No path to " + key);
             return;
         }
         long job = harvest.Begin(key, workerIds[best], distance * StepMs);
@@ -423,7 +441,8 @@ public sealed partial class Camp : MonoBehaviour
         GUI.Box(new Rect(8,8,Mathf.Max(285, 210 + 68 * resourceIds.Length),30), resources);
         string Status(int id) => TargetOf(id) ?? "Idle";
         GUI.Box(new Rect(8,40,200,28), $"Yellow: {Status(0)}     Blue: {Status(1)}");
-        if (Time.time < until) GUI.Box(new Rect(8,72,340,30), notice);
+        if (Time.time < until) GUI.Box(new Rect(8,72,200,30), notice);
+        if (VisibleGain.Length > 0) GUI.Box(new Rect(214,72,218,30), gain);
         if (previewLabel == null || Time.unscaledTime >= previewAt)
         {
             var site = HutPreview();

@@ -190,7 +190,9 @@ public sealed partial class Camp
             ref var resident = ref residents[next];
             if (resident.nextStepMs == 0)
             {
+                int wood = Wood, stone = Stone, grass = Grass;
                 if (!harvest.Finish(id,order)) break;
+                if (!resumed) RecordGain(Wood-wood, Stone-stone, Grass-grass);
                 changed = true;
                 if (!harvest.Occupied(id)) ClearTree(target);
             }

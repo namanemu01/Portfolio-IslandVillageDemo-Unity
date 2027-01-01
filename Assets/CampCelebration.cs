@@ -17,7 +17,9 @@ public sealed partial class Camp
             float left = p.x-44;
             top = Mathf.Max(42,top);
             if (left < 318) top = Mathf.Max(72,top); // residents and bed counter
-            if (Time.time < until && left < 352) top = Mathf.Max(106,top);
+            if ((Time.time < until && left < 212) ||
+                (VisibleGain.Length > 0 && left < 436 && left+88 > 210))
+                top = Mathf.Max(106,top);
             if (left < BuildButton.xMax+4) top = Mathf.Max(BuildButton.yMax+4,top);
             if (saveStatus != null && left < 452 && top+32 > 136)
                 top = Mathf.Max(174,top);

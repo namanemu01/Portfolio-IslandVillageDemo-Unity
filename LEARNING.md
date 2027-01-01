@@ -1,3 +1,6 @@
+## 2027-01-01 静音反馈（已介绍，未考核）
+Camp.Advance → HarvestRules.Finish → RecordGain → OnGUI。面试问：为什么不在派工时显示 +3？答：路线可能中断，成功结算后读取库存差值才能与真实奖励一致。可选对比两张静音截图中的木材数。
+
 ## 2027-01-01 资源选中反馈（已介绍，未独立练习）
 Camp.Select 更新 selected，OnGUI → DrawTool(Axe) 读取 SelectedKind，CampInput.HitsAxe 继续使用 Axe。面试问：为何加标签时不用新按钮？答：文字只解释当前目标，沿用同一个矩形能让显示、点击和裁切保持一致。可选练习：同点切换时观察标签和库存。
 

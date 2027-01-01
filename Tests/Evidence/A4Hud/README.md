@@ -16,3 +16,6 @@ CampCheck-17532-12041 在 225° 对 S1 投影连点两次都选到 T7。改后 C
 
 ## 2027-01-01 工具内目标标签
 [树](label-Tree.png) · [岩石](label-Rock.png) · [草](label-Grass.png)。Unity 6000.3.28f1 -VisibleHud 960×540，新增 selection 阶段直接调用 Camp.Select。225° 同点 Tree → Rock → Tree，默认视角 Grass。54×54 按钮保持原锚点，游客空闲、库存不变。15 阶段、24 视角、16 次成屋选树通过。未验手机、实体鼠标或玩家辨识速度。
+
+## 2027-01-01 采集静音反馈
+[重复派工](mute-reject.png) · [结算](mute-gain.png)。独立测试进程 four 关闭 AudioListener 音量，未改系统声音。960×540，T7 已派工时再次确认显示拒绝，木材仍为 3。完成后显示 Wood +3，库存变为 6。仅验证在线木材与重复派工画面，未测手机、玩家理解度或多资源同时到账时的画面。

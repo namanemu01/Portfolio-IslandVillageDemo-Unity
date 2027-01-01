@@ -73,11 +73,36 @@ public class SaveProbe : MonoBehaviour
         else if (stage == "four")
         {
             if (c.Wood != 3 || !Idle()) { End(false); yield break; }
+            AudioListener.volume = 0;
+            bool capture = System.Array.IndexOf(args,"-captureHud") >= 0;
+            void Snapshot(string name)
+            {
+                if (!capture) return;
+                var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(name+".png",frame.EncodeToPNG());
+                Destroy(frame);
+            }
             for (int i=0; i<3; i++)
             {
                 Send();
+                if (i==0)
+                {
+                    Send();
+                    yield return new WaitForEndOfFrame();
+                    Debug.Log($"MUTED reject={c.LastNotice} wood={c.Wood}");
+                    if (c.LastNotice!="T7 already assigned" || c.Wood!=3 || c.VisibleGain!="")
+                    { End(false); yield break; }
+                    Snapshot("reject");
+                }
                 var deadline = Time.realtimeSinceStartup + 6;
                 while (!Idle() && Time.realtimeSinceStartup < deadline) yield return null;
+                if (i==0)
+                {
+                    yield return new WaitForEndOfFrame();
+                    Debug.Log($"MUTED gain={c.VisibleGain} wood={c.Wood}");
+                    if (c.VisibleGain!="Wood +3" || c.Wood!=6) { End(false); yield break; }
+                    Snapshot("gain");
+                }
             }
             End(c.Wood == 12 && c.IsResourceActive("T7") && Idle() && c.HutPreview()==CampGrid.Site.Blocked);
         }
