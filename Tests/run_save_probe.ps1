@@ -26,18 +26,18 @@ Invoke-CampProbeProcess $Unity "-batchmode -quit -force-d3d11 -projectPath `"$pr
 $index = 0
 $ack = if ($Hud -or $VisibleHud) { 'hud' } else { 'ack' }
 $stages = @('walk','four','five','read','read','gather','verify')
-if ($ack -eq 'hud') { $stages += @('simultaneous','restored') }
+if ($ack -eq 'hud') { $stages += @('simultaneous','preview','restored') }
 $stages += @('start','restart','restart')
 if ($ack -eq 'hud') { $stages = @('selection') + $stages + @('default-hud','default-quiet') }
 foreach ($case in ($stages + @($ack,'quiet'))) {
     $stage = $case -replace '^default-', ''
     $index++
     $log = "$project/$index-$case.log"
-    $render = $stage -in 'hud','selection','simultaneous' -or ($ack -eq 'hud' -and $stage -in 'four','gather')
+    $render = $stage -in 'hud','selection','simultaneous','preview' -or ($ack -eq 'hud' -and $stage -in 'four','gather')
     $mode = if ($render) { '-screen-fullscreen 0 -screen-width 960 -screen-height 540' } else { '-batchmode' }
     if ($VisibleHud -and $render) { $mode += ' -captureHud' }
     if ($case -like 'default-*') { $mode += ' -defaultView' }
-    if ($stage -in 'simultaneous','restored') { $mode += ' -combined' }
+    if ($stage -in 'simultaneous','preview','restored') { $mode += ' -combined' }
     Invoke-CampProbeProcess "$project/Player/Probe.exe" "$mode -force-d3d11 -probe $stage -logFile `"$log`"" 60
     $line = Select-String -LiteralPath $log -Pattern "^PROBE $stage .*ok=True"
     if (!$line) { throw "Missing result in $log" }

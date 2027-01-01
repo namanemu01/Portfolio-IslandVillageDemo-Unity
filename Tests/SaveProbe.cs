@@ -5,6 +5,31 @@ using System.IO;
 // Only compiled in the disposable probe. Align deadlines without changing the system clock.
 public sealed partial class Camp
 {
+    public bool ProbeMove(CampGrid.Site expected)
+    {
+        if (PreviewHutMove(new Vector2Int(-4,-2),0)!=CampGrid.Site.Blocked ||
+            !CanStand(new Vector2Int(-2,-1))) return false;
+        for(int turn=0;turn<4;turn++)
+        for(int z=1;z>=-4;z--)
+        for(int x=-4;x<=2;x++)
+        {
+            var origin=new Vector2Int(x,z);
+            var site=hut.Candidate(origin,turn);
+            if (site.plot.Overlaps(hut.Plot) || PreviewHutMove(origin,turn)!=expected) continue;
+            if (expected==CampGrid.Site.Blocked && origin!=new Vector2Int(-4,-2)) continue;
+            if (expected==CampGrid.Site.NoAccess && CanStand(site.door)) continue;
+            var before=hutModel.localToWorldMatrix;
+            var result=ShowMovePreview(origin,turn);
+            Debug.Log($"GHOST {result} origin={origin} turn={turn} door={site.door}");
+            return result==expected && moveGhost && moveGhost.gameObject.activeSelf &&
+                moveGhost!=hutModel && moveGhost.GetComponentInChildren<Collider>()==null &&
+                hutModel.localToWorldMatrix==before && !SavePending;
+        }
+        return false;
+    }
+
+    public bool GhostHidden => moveGhost && !moveGhost.gameObject.activeSelf;
+
     public void CheckMoveIsolation()
     {
         var before = new bool[81];
@@ -296,6 +321,23 @@ public class SaveProbe : MonoBehaviour
                 cam.orthographicSize=5;
             }
             End(framed && together && peak>.001f && peak<.25f && c.Celebrations==1 && !c.PendingCelebration);
+        }
+        else if (stage == "preview")
+        {
+            c.GetComponent<CampInput>().enabled=false;
+            foreach (var state in new[]{CampGrid.Site.Ready,CampGrid.Site.NoAccess,CampGrid.Site.Blocked})
+            {
+                if (!c.ProbeMove(state)) { End(false); yield break; }
+                yield return new WaitForEndOfFrame();
+                if (System.Array.IndexOf(args,"-captureHud")>=0)
+                {
+                    var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes("preview-"+state+".png",frame.EncodeToPNG());
+                    Destroy(frame);
+                }
+            }
+            c.HideMovePreview();
+            End(c.GhostHidden && c.Wood==6 && c.Beds==3 && c.HutComplete && Idle());
         }
         else if (stage == "restored")
             End(c.Wood==6 && c.Beds==3 && c.HutComplete && !c.PendingCelebration &&

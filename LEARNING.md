@@ -1,3 +1,6 @@
+## 2027-01-02 B1 预览染色（已介绍，未考核）
+Camp.ShowMovePreview → PreviewHutMove → PlaceHut02 → Renderer.SetPropertyBlock。问：为什么不直接修改共享材质颜色？答：共享材质也用于原屋，单独给预览渲染器设置属性能避免原屋被染色。可选对照三张图里的原屋颜色。
+
 ## 2027-01-02 B1 预览隔离（已介绍，未考核）
 Camp.PreviewHutMove → CampGrid.PreviewPlacement → future.CanStand。面试问：为什么不先移除原屋再试摆？答：寻路和读档依赖已确认的占地，预览副本只替换候选房屋，取消时无需还原原图。可选阅读 CheckMoveIsolation 中逐格比较路径的部分。
 

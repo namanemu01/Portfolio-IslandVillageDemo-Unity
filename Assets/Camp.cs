@@ -178,10 +178,17 @@ public sealed partial class Camp : MonoBehaviour
     // SLICE demo only. A preview never reserves land or deducts materials.
     public CampGrid.Site HutPreview() => Preview(out _);
 
+    // Mats are walkable, but a house must not cover sleeping space.
+    readonly System.Collections.Generic.List<Bounds> sleepingSpaces = new();
+
     public CampGrid.Site PreviewHutMove(Vector2Int origin, int quarterTurns)
     {
         if (!ready || dirty || !HutComplete) return CampGrid.Site.Blocked;
         var candidate = hut.Candidate(origin,quarterTurns);
+        foreach (var mat in sleepingSpaces)
+            if (mat.min.x < candidate.plot.xMax-.5f && mat.max.x > candidate.plot.xMin-.5f &&
+                mat.min.z < candidate.plot.yMax-.5f && mat.max.z > candidate.plot.yMin-.5f)
+                return CampGrid.Site.Blocked;
         foreach (var r in residents)
             if (r.nextStepMs!=0 && candidate.plot.Contains(r.next)) return CampGrid.Site.Blocked;
         return grid.PreviewPlacement(candidate,System.Array.ConvertAll(residents,r=>r.cell),0);
@@ -322,7 +329,8 @@ public sealed partial class Camp : MonoBehaviour
         Shape("Fire", PrimitiveType.Sphere, new Vector3(0,.4f,0), Vector3.one*.8f, Paint("FF832D"));
         var straw = Paint("F2CD81");
         foreach (int z in new[]{-1,1})
-            Shape("Mat", PrimitiveType.Cube, new Vector3(-2,.05f,z), new Vector3(.8f,.1f,1.6f), straw);
+            sleepingSpaces.Add(Shape("Mat", PrimitiveType.Cube, new Vector3(-2,.05f,z),
+                new Vector3(.8f,.1f,1.6f), straw).GetComponent<Renderer>().bounds);
         workers[0] = Shape("Tourist 1", PrimitiveType.Capsule, new Vector3(-2,.6f,-1), Vector3.one*.5f, Paint("FFCE36"));
         workers[1] = Shape("Tourist 2", PrimitiveType.Capsule, new Vector3(-2,.6f,1), Vector3.one*.5f, Paint("486CDA"));
         grid.SetBlocked(Vector2Int.zero, true);
@@ -525,6 +533,7 @@ public sealed partial class Camp : MonoBehaviour
                 site == CampGrid.Site.Ready ? $"Build hut (-{hut.wood} wood)" : $"Hut ({hut.wood} wood)   {site}";
             previewAt = Time.unscaledTime + .25f;
         }
+        DrawMovePreview();
         GUI.Box(BuildButton, PendingCelebration ? "Hut ready!  Show +1 bed" : previewLabel);
         DrawCelebration();
         if (selected >= 0) DrawTool(Axe);
