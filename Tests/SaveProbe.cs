@@ -41,6 +41,52 @@ public sealed partial class Camp
         return !SavePending;
     }
 
+    public bool ReturnHome()
+    {
+        if (!CheckRelocation()) return false;
+        ShowMovePreview(hut.Plot.min,0);
+        return ConfirmMove() && CheckHome();
+    }
+
+    public bool CheckHome()
+    {
+        if (!ready || CurrentHutOrigin!=hut.Plot.min || hutTurns!=0 || !CanStand(hut.Door) ||
+            terrain.GetVector("_Door")!=new Vector4(3,1,0,0) || hutModel.forward!=Vector3.forward)
+            return false;
+        foreach (var cell in hut.Plot.allPositionsWithin) if (CanStand(cell)) return false;
+        foreach (var cell in new RectInt(-1,-3,3,3).allPositionsWithin) if (!CanStand(cell)) return false;
+        return !SavePending && Beds==3 && Wood==6 && Stone==4 && Grass==1;
+    }
+
+    public bool ProbeDetour()
+    {
+        if (!CheckHome()) return false;
+        // Controlled starts make the first worker cross the proposed footprint en route to T8.
+        residents[0].cell=new Vector2Int(-4,-2);
+        residents[1].cell=new Vector2Int(-4,4);
+        Advance(NowMs());
+        selected=System.Array.IndexOf(resourceIds,"T8");
+        Confirm();
+        var origin=new Vector2Int(-1,-3);
+        var job=harvest.Read("T8").job;
+        var arrival=harvest.Read("T8").arrivalMs;
+        if (job==0 || TargetOf(0)!="T8" || ShowMovePreview(origin,1)!=CampGrid.Site.Ready) return false;
+        // Close the bypasses after the preview. The door remains reachable on the left.
+        void Barrier(bool blocked)
+        {
+            foreach (int z in new[]{-4,1,2,3,4}) grid.SetBlocked(new Vector2Int(0,z),blocked);
+        }
+        Barrier(true);
+        bool rejected=!ConfirmMove() && Moving && moveResult==CampGrid.Site.NoAccess &&
+            CheckHome() && harvest.Read("T8").job==job;
+        Barrier(false);
+        if (!rejected || !ConfirmMove() || !CheckRelocation()) return false;
+        Advance(residents[0].nextStepMs);
+        var task=harvest.Read("T8");
+        Debug.Log($"MOVE detour job={task.job} extraMs={task.arrivalMs-arrival} blockedRejected={rejected}");
+        return task.job==job && task.arrivalMs>arrival && !SavePending;
+    }
+
     public bool ProbeMove(CampGrid.Site expected)
     {
         if (PreviewHutMove(new Vector2Int(-4,-2),0)!=CampGrid.Site.Blocked ||
@@ -463,6 +509,10 @@ public class SaveProbe : MonoBehaviour
                 c.Celebrations==0 && c.VisibleGain=="" && Idle());
         else if (stage=="readMove") End(c.CheckRelocation() && c.Wood==6 && c.Stone==4 &&
             c.Grass==1 && c.Beds==3 && Idle() && !c.PendingCelebration && c.Celebrations==0);
+        else if (stage=="returnHome") End(Idle() && c.ReturnHome());
+        else if (stage=="detour") End(Idle() && c.ProbeDetour());
+        else if (stage=="detourDone") End(c.CheckRelocation() && Idle() && c.Wood==9 &&
+            c.Beds==3 && c.Stone==4 && c.Grass==1 && c.Celebrations==0);
         else if (stage == "start")
         {
             var dir = System.IO.Path.Combine(Application.persistentDataPath,"IslandVillage","Player");

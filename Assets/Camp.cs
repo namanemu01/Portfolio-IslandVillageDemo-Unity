@@ -192,7 +192,17 @@ public sealed partial class Camp : MonoBehaviour
         if (CoversMat(candidate)) return CampGrid.Site.Blocked;
         foreach (var r in residents)
             if (r.nextStepMs!=0 && candidate.plot.Contains(r.next)) return CampGrid.Site.Blocked;
-        return grid.PreviewPlacement(candidate,System.Array.ConvertAll(residents,r=>r.cell),0);
+        var result = grid.PreviewPlacement(candidate,System.Array.ConvertAll(residents,r=>r.cell),0,out var future);
+        if (result!=CampGrid.Site.Ready) return result;
+        // A step already in progress finishes before Advance can reroute the worker.
+        for (int i=0;i<residents.Length;i++)
+        {
+            if (residents[i].nextStepMs==0) continue;
+            int target = System.Array.IndexOf(resourceIds,TargetOf(i));
+            if (target<0 || future.Route(residents[i].next,Cell(trees[target]))==null)
+                return CampGrid.Site.NoAccess;
+        }
+        return CampGrid.Site.Ready;
     }
 
     bool CoversMat(CampGrid.House candidate)

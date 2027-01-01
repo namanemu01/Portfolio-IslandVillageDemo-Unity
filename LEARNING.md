@@ -1,3 +1,6 @@
+## 2027-01-02 B1 搬迁与寻路（已介绍，未考核）
+Camp.PreviewHutMove → CampGrid.PreviewPlacement → future.Route，实际到格后 Camp.Advance → HarvestRules.Reroute。面试问：为什么从下一格开始寻路？答：当前一步已经开始，角色到下一格才会重算路线。用搬迁后的临时网格做广度优先搜索，能绕行就保留任务，无路则拒绝搬迁。可选从 ProbeDetour 日志计算绕行步数，1332 ÷ 333 = 4。
+
 ## 2027-01-02 B1 确认搬迁（已介绍，未考核）
 CampInput.MovePointer → Camp.ConfirmMove → ShowMovePreview → PreviewHutMove，随后 Commit 成功才 ReplaceHouse 和 PlaceHut02。面试问：绿色预览为什么还要复检？答：玩家拖动期间工人可能开始进入地块，确认时要检查当前格和下一步。可选看 SaveProbe.ProbeMoveFailure 如何模拟抢占和锁档。
 

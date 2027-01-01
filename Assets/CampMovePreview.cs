@@ -146,7 +146,7 @@ public sealed partial class Camp
         GUI.color = saved;
         GUI.Box(new Rect(Screen.width/2f-112,Screen.height-86,224,28),
             valid ? "Move preview   /   Clear" : moveResult==CampGrid.Site.NoAccess ?
-            "Keep entrances accessible" : "Site blocked");
+            "Keep doors and jobs accessible" : "Site blocked");
         GUI.Box(RotateButton,"Rotate 90°");
         GUI.Box(CancelButton,"Cancel");
         GUI.enabled = valid;

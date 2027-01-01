@@ -44,9 +44,13 @@ public sealed class CampGrid
     internal void ReplaceHouse(int index, House house) => houses[index] = house;
 
     public Site PreviewPlacement(House candidate, IReadOnlyList<Vector2Int> residents, int movingIndex = -1)
+        => PreviewPlacement(candidate,residents,movingIndex,out _);
+
+    internal Site PreviewPlacement(House candidate, IReadOnlyList<Vector2Int> residents, int movingIndex,
+        out CampGrid future)
     {
+        future = new CampGrid();
         if (movingIndex < -1 || movingIndex >= houses.Count) return Site.Blocked;
-        var future = new CampGrid();
         future.blocked.UnionWith(blocked);
         var doors = new HashSet<Vector2Int>();
         for (int i=0; i<=houses.Count; i++)
