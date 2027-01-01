@@ -1,3 +1,6 @@
+## 2027-01-02 B1 模型对齐（已介绍，未考核）
+HutPlan.Candidate → Camp.PlaceHut02 → Transform.SetPositionAndRotation。面试问：为什么不能把模型原点直接放在门前格？答：模型原点离台阶前沿有距离。把本地偏移乘缩放，沿入口朝屋内的方向平移，再用 TransformPoint 核实实际顶点。可选计算 2.96 × 0.48 + 0.504 = 1.9248。
+
 ## 2027-01-02 B1 格子旋转（已介绍，未考核）
 CampSmoke.RotationCases → Camp.HutPlan.Candidate → CampGrid.PreviewPlacement。面试问：为什么右转后入口局部坐标是 (z, 宽度−1−x)？答：格子下标从 0 开始，右转把原横轴反向映射到纵轴，最大下标是宽度减一。可选练习：宽 5、深 2、入口 (1,-1) 右转得到 (-1,3)。
 

@@ -14,10 +14,54 @@ static class CampSmoke
         SaveCases.Run();
         PlacementCases();
         RotationCases();
+        HutModelCases();
         EditorApplication.ExecuteMenuItem("Island/Open Camp");
         SessionState.SetBool("smoke",true);
         EditorApplication.delayCall += () => EditorApplication.EnterPlaymode();
     }
+    static void HutModelCases()
+    {
+        var plan = Camp.HutPlan.Parse(Resources.Load<TextAsset>("FirstHut").text);
+        var model = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Hut02")).transform;
+        try
+        {
+            var deck = model.Find("Deck");
+            if (!deck || model.childCount!=5) throw new Exception("B1 missing Hut02 groups");
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var stairs = new System.Collections.Generic.List<Vector3>();
+            foreach (var part in model.GetComponentsInChildren<MeshFilter>())
+            foreach (var v in part.sharedMesh.vertices)
+            {
+                var local = model.InverseTransformPoint(part.transform.TransformPoint(v));
+                vertices.Add(local);
+                if (part.transform.IsChildOf(deck) && Mathf.Abs(local.z+2.96f)<.001f)
+                    stairs.Add(local);
+            }
+            if (stairs.Count==0) throw new Exception("B1 missing stair front");
+            for (int turn=0;turn<4;turn++)
+            {
+                var site = plan.Candidate(new Vector2Int(-1,-1),turn);
+                Camp.PlaceHut02(model,site);
+                var bounds = new Bounds(model.position,Vector3.zero);
+                foreach (var v in vertices) bounds.Encapsulate(model.TransformPoint(v));
+                var front = new Bounds(model.TransformPoint(stairs[0]),Vector3.zero);
+                foreach (var v in stairs) front.Encapsulate(model.TransformPoint(v));
+                var door = new Vector3(site.door.x,0,site.door.y);
+                var expected = door + (Vector3.zero-door).normalized*.504f;
+                var actual = front.center;
+                actual.y=0;
+                Debug.Log($"B1 MODEL yaw={turn*90} door={door:F3} step={actual:F3} bounds={bounds.min:F3}..{bounds.max:F3}");
+                if (Vector3.Distance(actual,expected)>.001f ||
+                    bounds.min.x< -1.5f || bounds.min.z< -1.5f || bounds.max.x>1.5f || bounds.max.z>1.5f)
+                    throw new Exception("B1 Hut02 footprint or entrance misaligned");
+            }
+            Camp.PlaceHut02(model,plan.Candidate(plan.Plot.min,0));
+            if (model.position!=new Vector3(plan.Door.x,0,plan.Door.y+1.9248f) ||
+                model.rotation!=Quaternion.identity) throw new Exception("A4 original pose changed");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(model.gameObject); }
+    }
+
     static void RotationCases()
     {
         var plan = Camp.HutPlan.Parse(Resources.Load<TextAsset>("FirstHut").text);

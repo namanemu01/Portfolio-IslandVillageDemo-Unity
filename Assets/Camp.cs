@@ -148,13 +148,28 @@ public sealed partial class Camp : MonoBehaviour
         HutStage = stage;
     }
 
+    // Hut02 faces local -Z. Align the front stair with the inner edge of the door cell.
+    public static void PlaceHut02(Transform model, CampGrid.House site)
+    {
+        const float scale = .48f;
+        const float stairDepth = 2.96f;
+        var door = site.door;
+        var plot = site.plot;
+        var inward = new Vector3(
+            Mathf.Clamp(door.x,plot.xMin,plot.xMax-1)-door.x,0,
+            Mathf.Clamp(door.y,plot.yMin,plot.yMax-1)-door.y);
+        if (inward.sqrMagnitude!=1) throw new System.ArgumentException("Expected adjacent door");
+        model.localScale = Vector3.one*scale;
+        model.SetPositionAndRotation(new Vector3(door.x,0,door.y)+inward*(.504f+stairDepth*scale),
+            Quaternion.LookRotation(inward,Vector3.up));
+    }
+
     void ReserveHut()
     {
         foreach (var cell in hut.Plot.allPositionsWithin) grid.SetBlocked(cell,true);
         terrain.SetVector("_Door",new Vector4(hut.Door.x,hut.Door.y,0,0));
         hutModel = Instantiate(Resources.Load<GameObject>("Hut02"),transform).transform;
-        hutModel.localScale = Vector3.one*.48f;
-        hutModel.position = new Vector3(hut.Door.x,0,hut.Door.y+1.9248f);
+        PlaceHut02(hutModel,hut.Candidate(hut.Plot.min,0));
         ShowConstruction(NowMs());
         previewLabel = null;
     }
