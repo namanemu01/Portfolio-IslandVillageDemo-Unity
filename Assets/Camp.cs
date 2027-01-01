@@ -151,6 +151,7 @@ public sealed partial class Camp : MonoBehaviour
     public int Stone => harvest.Stone;
     public int Wood => harvest.Wood;
     public string LastNotice => notice;
+    public string VisibleNotice => Time.time < until ? notice : "";
     public string TargetOf(int worker) => harvest.TargetOf(workerIds[worker]);
 
     public bool IsResourceActive(string id)
@@ -441,7 +442,7 @@ public sealed partial class Camp : MonoBehaviour
         GUI.Box(new Rect(8,8,Mathf.Max(285, 210 + 68 * resourceIds.Length),30), resources);
         string Status(int id) => TargetOf(id) ?? "Idle";
         GUI.Box(new Rect(8,40,200,28), $"Yellow: {Status(0)}     Blue: {Status(1)}");
-        if (Time.time < until) GUI.Box(new Rect(8,72,200,30), notice);
+        if (VisibleNotice.Length > 0) GUI.Box(new Rect(8,72,200,30), VisibleNotice);
         if (VisibleGain.Length > 0) GUI.Box(new Rect(214,72,218,30), gain);
         if (previewLabel == null || Time.unscaledTime >= previewAt)
         {

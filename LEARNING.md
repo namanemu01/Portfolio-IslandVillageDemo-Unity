@@ -1,3 +1,6 @@
+## 2027-01-01 并发反馈（已介绍，未考核）
+Camp.Advance → RecordGain → VisibleGain，与 Notify → VisibleNotice 分开。问：为什么不能用 LastNotice 判断提示已经消失？答：它保留最近一条消息，显示还取决于计时器。可选练习：对照 gather 阶段的 COEXIST 与 EXPIRED 两行。
+
 ## 2027-01-01 静音反馈（已介绍，未考核）
 Camp.Advance → HarvestRules.Finish → RecordGain → OnGUI。面试问：为什么不在派工时显示 +3？答：路线可能中断，成功结算后读取库存差值才能与真实奖励一致。可选对比两张静音截图中的木材数。
 

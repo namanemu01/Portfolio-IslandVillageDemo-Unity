@@ -115,13 +115,36 @@ public class SaveProbe : MonoBehaviour
         else if (stage == "read") End(c.Wood == 15 && !c.IsResourceActive("T7") && Idle() && c.HutPreview()==CampGrid.Site.Ready && c.CanStand(new Vector2Int(2,2)));
         else if (stage == "gather")
         {
-            foreach (var id in new[]{"S1","S1","G1"})
+            AudioListener.volume = 0;
+            Send("S1");
+            Send("G1");
+            if (c.TargetOf(0)==null || c.TargetOf(1)==null) { End(false); yield break; }
+            float deadline = Time.realtimeSinceStartup + 9;
+            while (!Idle() && Time.realtimeSinceStartup < deadline) yield return null;
+            Debug.Log($"COMBINED gain={c.VisibleGain} stone={c.Stone} grass={c.Grass}");
+            if (!Idle() || c.VisibleGain!="Stone +2  Grass +1" || c.Stone!=2 || c.Grass!=1)
+            { End(false); yield break; }
+            // Offset the second job so the previous gain expires before settlement.
+            yield return new WaitForSecondsRealtime(.45f);
+            Send("S1");
+            Send("S1");
+            yield return new WaitForEndOfFrame();
+            Debug.Log($"COEXIST reject={c.VisibleNotice} gain={c.VisibleGain}");
+            if (c.VisibleNotice!="S1 already assigned" || c.VisibleGain!="Stone +2  Grass +1")
+            { End(false); yield break; }
+            if (System.Array.IndexOf(args,"-captureHud")>=0)
             {
-                Send(id);
-                var until = Time.realtimeSinceStartup + 9;
-                while (!Idle() && Time.realtimeSinceStartup < until) yield return null;
+                var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes("combined.png",frame.EncodeToPNG());
+                Destroy(frame);
             }
-            End(c.Wood == 15 && c.Stone == 4 && c.Grass == 1 && Idle());
+            deadline = Time.realtimeSinceStartup + 9;
+            while (!Idle() && Time.realtimeSinceStartup < deadline) yield return null;
+            Debug.Log($"NEXT gain={c.VisibleGain} stone={c.Stone}");
+            if (c.VisibleGain!="Stone +2") { End(false); yield break; }
+            yield return new WaitForSecondsRealtime(2.25f);
+            Debug.Log($"EXPIRED gain='{c.VisibleGain}' reject='{c.VisibleNotice}'");
+            End(c.VisibleGain=="" && c.VisibleNotice=="" && c.Wood == 15 && c.Stone == 4 && c.Grass == 1 && Idle());
         }
         else if (stage == "verify") End(c.Wood == 15 && c.Stone == 4 && c.Grass == 1 &&
             !c.IsResourceActive("T7") && !c.IsResourceActive("S1") && !c.IsResourceActive("G1") && Idle());

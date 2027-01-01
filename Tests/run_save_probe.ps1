@@ -31,7 +31,7 @@ foreach ($case in ($stages + @($ack,'quiet'))) {
     $stage = $case -replace '^default-', ''
     $index++
     $log = "$project/$index-$case.log"
-    $render = $stage -in 'hud','selection' -or ($ack -eq 'hud' -and $stage -eq 'four')
+    $render = $stage -in 'hud','selection' -or ($ack -eq 'hud' -and $stage -in 'four','gather')
     $mode = if ($render) { '-screen-fullscreen 0 -screen-width 960 -screen-height 540' } else { '-batchmode' }
     if ($VisibleHud -and $render) { $mode += ' -captureHud' }
     if ($case -like 'default-*') { $mode += ' -defaultView' }
