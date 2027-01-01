@@ -4,6 +4,7 @@ using UnityEngine;
 public sealed class CampGrid
 {
     readonly HashSet<Vector2Int> blocked = new HashSet<Vector2Int>();
+    readonly List<House> houses = new List<House>();
     static readonly Vector2Int[] Directions = {
         Vector2Int.right, Vector2Int.up, Vector2Int.left, Vector2Int.down
     };
@@ -14,14 +15,19 @@ public sealed class CampGrid
         else blocked.Remove(cell);
     }
 
-    public bool CanStand(Vector2Int cell) =>
-        cell.x >= -4 && cell.x <= 4 && cell.y >= -4 && cell.y <= 4 && !blocked.Contains(cell);
+    public bool CanStand(Vector2Int cell)
+    {
+        if (cell.x < -4 || cell.x > 4 || cell.y < -4 || cell.y > 4 || blocked.Contains(cell))
+            return false;
+        foreach (var house in houses)
+            if (house.plot.Contains(cell)) return false;
+        return true;
+    }
 
     // Preview only. Test the route with the future walls already blocking movement.
     public enum Site { Blocked, NoAccess, NeedWood, Ready }
 
-    // B1: this grid contains terrain obstacles only. Houses are supplied separately
-    // so moving one never releases a resource cell or another house's footprint.
+    // Committed houses remain independent of terrain and resource removal.
     public readonly struct House
     {
         public readonly RectInt plot;
@@ -33,8 +39,10 @@ public sealed class CampGrid
         }
     }
 
-    public Site PreviewPlacement(House candidate, IReadOnlyList<House> houses,
-        IReadOnlyList<Vector2Int> residents, int movingIndex = -1)
+    // Only after validation or restoring an already paid plan.
+    public void ReserveHouse(House house) => houses.Add(house);
+
+    public Site PreviewPlacement(House candidate, IReadOnlyList<Vector2Int> residents, int movingIndex = -1)
     {
         if (movingIndex < -1 || movingIndex >= houses.Count) return Site.Blocked;
         var future = new CampGrid();
@@ -88,6 +96,7 @@ public sealed class CampGrid
             return Site.Blocked;
         var preview = new CampGrid();
         preview.blocked.UnionWith(blocked);
+        preview.houses.AddRange(houses);
         foreach (var cell in plot.allPositionsWithin)
         {
             if (!CanStand(cell)) return Site.Blocked;

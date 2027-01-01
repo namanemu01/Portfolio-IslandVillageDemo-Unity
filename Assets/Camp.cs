@@ -166,16 +166,26 @@ public sealed partial class Camp : MonoBehaviour
 
     void ReserveHut()
     {
-        foreach (var cell in hut.Plot.allPositionsWithin) grid.SetBlocked(cell,true);
+        var site = hut.Candidate(hut.Plot.min,0);
+        grid.ReserveHouse(site);
         terrain.SetVector("_Door",new Vector4(hut.Door.x,hut.Door.y,0,0));
         hutModel = Instantiate(Resources.Load<GameObject>("Hut02"),transform).transform;
-        PlaceHut02(hutModel,hut.Candidate(hut.Plot.min,0));
+        PlaceHut02(hutModel,site);
         ShowConstruction(NowMs());
         previewLabel = null;
     }
 
     // SLICE demo only. A preview never reserves land or deducts materials.
     public CampGrid.Site HutPreview() => Preview(out _);
+
+    public CampGrid.Site PreviewHutMove(Vector2Int origin, int quarterTurns)
+    {
+        if (!ready || dirty || !HutComplete) return CampGrid.Site.Blocked;
+        var candidate = hut.Candidate(origin,quarterTurns);
+        foreach (var r in residents)
+            if (r.nextStepMs!=0 && candidate.plot.Contains(r.next)) return CampGrid.Site.Blocked;
+        return grid.PreviewPlacement(candidate,System.Array.ConvertAll(residents,r=>r.cell),0);
+    }
 
     CampGrid.Site Preview(out Vector2Int[] positions)
     {

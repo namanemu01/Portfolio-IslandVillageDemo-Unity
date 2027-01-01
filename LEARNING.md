@@ -1,3 +1,6 @@
+## 2027-01-02 B1 预览隔离（已介绍，未考核）
+Camp.PreviewHutMove → CampGrid.PreviewPlacement → future.CanStand。面试问：为什么不先移除原屋再试摆？答：寻路和读档依赖已确认的占地，预览副本只替换候选房屋，取消时无需还原原图。可选阅读 CheckMoveIsolation 中逐格比较路径的部分。
+
 ## 2027-01-02 B1 模型对齐（已介绍，未考核）
 HutPlan.Candidate → Camp.PlaceHut02 → Transform.SetPositionAndRotation。面试问：为什么不能把模型原点直接放在门前格？答：模型原点离台阶前沿有距离。把本地偏移乘缩放，沿入口朝屋内的方向平移，再用 TransformPoint 核实实际顶点。可选计算 2.96 × 0.48 + 0.504 = 1.9248。
 

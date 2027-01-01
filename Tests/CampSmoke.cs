@@ -69,7 +69,6 @@ static class CampSmoke
         if (original.plot!=plan.Plot || original.door!=plan.Door)
             throw new Exception("B1 changed original plan");
         var grid = new CampGrid();
-        var empty = Array.Empty<CampGrid.House>();
         int ready=0, noAccess=0, outside=0;
         var directions = new[]{Vector2Int.down,Vector2Int.left,Vector2Int.up,Vector2Int.right};
         for (int x=-4; x<=4; x++)
@@ -82,7 +81,7 @@ static class CampSmoke
             if (house.door!=door || house.plot!=new RectInt(x,z,3,3))
                 throw new Exception($"B1 wrong footprint or door {origin} {turn}");
             var start = new Vector2Int(x<0 ? 4 : -4,0);
-            var result = grid.PreviewPlacement(house,empty,new[]{start});
+            var result = grid.PreviewPlacement(house,new[]{start});
             var expected = x>2 || z>2 ? CampGrid.Site.Blocked :
                 Math.Abs(door.x)>4 || Math.Abs(door.y)>4 ? CampGrid.Site.NoAccess : CampGrid.Site.Ready;
             if (result!=expected) throw new Exception($"B1 {origin} {turn}: {result} expected {expected}");
@@ -110,13 +109,16 @@ static class CampSmoke
         var grid = new CampGrid();
         var starts = new[]{new Vector2Int(-3,-3)};
         var old = new CampGrid.House(new RectInt(2,1,3,3),new Vector2Int(3,0));
-        var houses = new[]{old};
+        grid.ReserveHouse(old);
+        grid.SetBlocked(old.plot.min,true);
+        grid.SetBlocked(old.plot.min,false);
+        if (grid.CanStand(old.plot.min)) throw new Exception("Clearing terrain released a house");
         var center = new RectInt(-1,-1,3,3);
         var door = new Vector2Int(0,-2);
         var proposal = new CampGrid.House(center,door);
         void Expect(CampGrid.House h, CampGrid.Site expected, string name, int moving=-1)
         {
-            var result = grid.PreviewPlacement(h,houses,starts,moving);
+            var result = grid.PreviewPlacement(h,starts,moving);
             if (result!=expected) throw new Exception($"B1 {name}: {result} expected {expected}");
             Debug.Log("B1 OK "+name);
         }
@@ -140,7 +142,7 @@ static class CampSmoke
         Expect(new CampGrid.House(new RectInt(3,0,3,3),new Vector2Int(4,-1)),CampGrid.Site.Blocked,"outside",0);
         Expect(proposal,CampGrid.Site.Blocked,"invalid move handle",1);
         if (!grid.CanStand(Vector2Int.zero) || !grid.CanStand(old.door) ||
-            grid.CanStand(new Vector2Int(1,3)) || houses[0].plot!=old.plot || houses[0].door!=old.door)
+            grid.CanStand(new Vector2Int(1,3)) || grid.CanStand(old.plot.min))
             throw new Exception("B1 cancelled preview mutated source");
         Debug.Log("B1 OK cancel");
     }

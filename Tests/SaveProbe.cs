@@ -5,6 +5,35 @@ using System.IO;
 // Only compiled in the disposable probe. Align deadlines without changing the system clock.
 public sealed partial class Camp
 {
+    public void CheckMoveIsolation()
+    {
+        var before = new bool[81];
+        for (int i=0;i<81;i++) before[i]=CanStand(new Vector2Int(i%9-4,i/9-4));
+        var start = residents[0].cell;
+        var target = Cell(trees[System.Array.IndexOf(resourceIds,"T8")]);
+        var route = grid.Route(start,target);
+        var pose = hutModel.localToWorldMatrix;
+        if (route==null || PreviewHutMove(hut.Plot.min,0)!=CampGrid.Site.Ready)
+            throw new System.Exception("Missing initial route or own site");
+        int allowed=0;
+        for (int i=0;i<81;i++)
+        for (int turn=0;turn<4;turn++)
+        {
+            var site = PreviewHutMove(new Vector2Int(i%9-4,i/9-4),turn);
+            if (site==CampGrid.Site.Ready) allowed++;
+            for (int j=0;j<81;j++)
+                if (before[j]!=CanStand(new Vector2Int(j%9-4,j/9-4)))
+                    throw new System.Exception("Move preview changed live occupancy");
+            var after = grid.Route(start,target);
+            if (after==null || route.Count!=after.Count || hutModel.localToWorldMatrix!=pose)
+                throw new System.Exception("Move preview changed route or house");
+            for (int j=0;j<route.Count;j++)
+                if (route[j]!=after[j]) throw new System.Exception("Move preview changed route cells");
+        }
+        if (allowed==0 || allowed==324) throw new System.Exception("Missing preview cases");
+        Debug.Log($"MOVE checked=324 allowed={allowed} routeSteps={route.Count}");
+    }
+
     public void AlignCompletion(string id)
     {
         var work = harvest.Read(id);
@@ -285,6 +314,7 @@ public class SaveProbe : MonoBehaviour
         }
         else if (stage == "restart")
         {
+            c.CheckMoveIsolation();
             bool reserved = true;
             for(int x=2;x<=4;x++) for(int z=2;z<=4;z++) reserved &= !c.CanStand(new Vector2Int(x,z));
             End(c.PendingCelebration && c.Celebrations==0 && c.HutStage==5 && c.HutComplete && c.Beds==3 && !c.Building && reserved && c.CanStand(new Vector2Int(3,1)) && !c.StartHut() &&
