@@ -383,6 +383,33 @@ public sealed partial class Camp : MonoBehaviour
         Commit();
     }
 
+    public string SelectedKind => selected < 0 ? "" :
+        harvest.IsGrass(resourceIds[selected]) ? "Grass" :
+        harvest.IsRock(resourceIds[selected]) ? "Rock" : "Tree";
+
+    GUIStyle toolLabel;
+    void DrawTool(Rect button)
+    {
+        var color = GUI.color;
+        var kind = SelectedKind;
+        GUI.color = new Color(.04f,.13f,.15f,.95f);
+        GUI.DrawTexture(button,Texture2D.whiteTexture);
+        var band = new Rect(button.x,button.y+button.height*.64f,button.width,button.height*.36f);
+        GUI.color = kind=="Rock" ? new Color(.24f,.34f,.52f) :
+                    kind=="Grass" ? new Color(.29f,.39f,.12f) : new Color(.04f,.39f,.30f);
+        GUI.DrawTexture(band,Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        toolLabel ??= new GUIStyle(GUI.skin.label) {
+            alignment=TextAnchor.MiddleCenter, fontStyle=FontStyle.Bold, padding=new RectOffset()
+        };
+        toolLabel.fontSize = Mathf.RoundToInt(button.height*.22f);
+        GUI.Label(band,kind,toolLabel);
+        var icon = new Rect(button.x+button.width*.18f,button.y,button.width*.64f,button.height*.64f);
+        if (kind=="Grass") GUI.Label(icon,"Cut",toolLabel);
+        else DrawAxe(icon);
+        GUI.color = color;
+    }
+
     void OnGUI()
     {
         if (saveStatus != null) GUI.Box(new Rect(8,140,440,30),saveStatus);
@@ -407,10 +434,11 @@ public sealed partial class Camp : MonoBehaviour
         }
         GUI.Box(BuildButton, PendingCelebration ? "Hut ready!  Show +1 bed" : previewLabel);
         DrawCelebration();
-        if (selected < 0) return;
-        Rect r = Axe;
-        if (harvest.IsGrass(resourceIds[selected])) { GUI.Box(r,"Cut"); return; }
-        GUI.Box(r,"");
+        if (selected >= 0) DrawTool(Axe);
+    }
+
+    void DrawAxe(Rect r)
+    {
         var matrix = GUI.matrix;
         GUIUtility.RotateAroundPivot(35,r.center);
         GUI.color = new Color(.92f,.61f,.28f);

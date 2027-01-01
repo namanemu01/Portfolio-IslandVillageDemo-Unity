@@ -26,13 +26,14 @@ Invoke-CampProbeProcess $Unity "-batchmode -quit -force-d3d11 -projectPath `"$pr
 $index = 0
 $ack = if ($Hud -or $VisibleHud) { 'hud' } else { 'ack' }
 $stages = @('walk','four','five','read','read','gather','verify','start','restart','restart')
-if ($ack -eq 'hud') { $stages += @('default-hud','default-quiet') }
+if ($ack -eq 'hud') { $stages = @('selection') + $stages + @('default-hud','default-quiet') }
 foreach ($case in ($stages + @($ack,'quiet'))) {
     $stage = $case -replace '^default-', ''
     $index++
     $log = "$project/$index-$case.log"
-    $mode = if ($stage -eq 'hud') { '-screen-fullscreen 0 -screen-width 960 -screen-height 540' } else { '-batchmode' }
-    if ($VisibleHud -and $stage -eq 'hud') { $mode += ' -captureHud' }
+    $render = $stage -in 'hud','selection'
+    $mode = if ($render) { '-screen-fullscreen 0 -screen-width 960 -screen-height 540' } else { '-batchmode' }
+    if ($VisibleHud -and $render) { $mode += ' -captureHud' }
     if ($case -like 'default-*') { $mode += ' -defaultView' }
     Invoke-CampProbeProcess "$project/Player/Probe.exe" "$mode -force-d3d11 -probe $stage -logFile `"$log`"" 60
     $line = Select-String -LiteralPath $log -Pattern "^PROBE $stage .*ok=True"

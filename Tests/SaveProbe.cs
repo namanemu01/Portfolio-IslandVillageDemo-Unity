@@ -42,7 +42,28 @@ public class SaveProbe : MonoBehaviour
             Debug.Log($"PROBE {stage} site={c.HutPreview()} pending={c.PendingCelebration} model={c.HutStage} complete={c.HutComplete} beds={c.Beds} wood={c.Wood} stone={c.Stone} grass={c.Grass} visible={c.IsResourceActive("T7")} idle={Idle()} ok={ok}");
             Application.Quit(ok ? 0 : 2);
         }
-        if (stage == "walk")
+        if (stage == "selection")
+        {
+            cam.transform.parent.rotation = Quaternion.Euler(0,225,0);
+            Physics.SyncTransforms();
+            var overlap = cam.WorldToScreenPoint(c.PickPoint("S1"));
+            foreach (var kind in new[]{"Tree","Rock","Tree","Grass"})
+            {
+                if (kind=="Grass") cam.transform.parent.rotation = Quaternion.identity;
+                c.Select(kind=="Grass" ? cam.WorldToScreenPoint(c.PickPoint("G1")) : overlap);
+                yield return new WaitForEndOfFrame();
+                Debug.Log($"LABEL {c.SelectedKind} bounds={c.Axe}");
+                if (c.SelectedKind!=kind || !Idle() || c.Axe.width<=0) { End(false); yield break; }
+                if (System.Array.IndexOf(args,"-captureHud")>=0)
+                {
+                    var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes("label-"+kind+".png",frame.EncodeToPNG());
+                    Destroy(frame);
+                }
+            }
+            End(c.Wood==0 && c.Stone==0 && c.Grass==0);
+        }
+        else if (stage == "walk")
         {
             if (c.Wood != 0 || !Idle()) { End(false); yield break; }
             Send();
