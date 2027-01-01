@@ -2,6 +2,8 @@
 
 ## 当前交接
 
+2027-01-02 [联合评审底稿](Tests/Evidence/A4Hud/review.md)。电脑端从 0ddf744 构建，A4Build-84ae144e3cbd4be19e335410dd0ee067 成功，桌面小岛开发/A4联合评审_0ddf744 逐文件核验 143 项，未启动玩家包。17 阶段为上一轮同源码测试结果。下一步独立测试 B1 入口与搬迁预检，保留 A4 场景。
+
 2027-01-02 电脑端基于 207dd82。庆祝粒子改从床位标签两侧发射。SaveProbe-d33ccb6b961c464e90d99c94ed07d9de 可见包 17 阶段通过，90 组位置及两帧截图见 [对照](Tests/Evidence/A4Hud/README.md)。桌面版未更新，下一步整理 A4 样板联合评审证据及缺口。
 
 2027-01-02 电脑端基于 aa2eee4 复核构图。SaveProbe-ac7e8b577a344db38e67d5193eebe065 可见包 17 阶段通过。默认视角屋顶未出屏，近景才复现上一张图的裁切。保留正式镜头，详见 [对照](Tests/Evidence/A4Hud/README.md)。

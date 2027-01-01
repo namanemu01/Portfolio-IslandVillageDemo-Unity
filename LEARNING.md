@@ -1,3 +1,6 @@
+## 2027-01-02 评审包（已介绍，未考核）
+Tests/build_a4.ps1 → A4PlayerBuild.Run → BuildPipeline.BuildPlayer。问：复制到另一个文件夹能得到新档吗？答：同账户下相同公司名与产品名仍共用 persistentDataPath，测试包通过独立产品名隔离。可选比较 SaveProbeBuild 与 A4PlayerBuild 的 productName。
+
 ## 2027-01-02 庆祝动画（已介绍，未考核）
 Camp.DrawCelebration → SparkBounds → GUI.DrawTexture。问：为什么粒子在播放却看不到？答：后绘制的标签盖住了粒子。让发射点位于标签外，再按粒子矩形与标签是否相交做回归。可选练习：比较开始和中段截图，找出重力项 78*t*t 对纵向位移的影响。
 
