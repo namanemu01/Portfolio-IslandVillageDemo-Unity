@@ -1,3 +1,6 @@
+## 2027-01-02 B1 窗口边界（已介绍，未考核）
+CampInput.Pointer → CancelGesture → Camp.HideMovePreview。面试问：为什么指针离开时不立即取消？答：按住滑出可能还会回来。忽略屏外采样，屏外释放才终止试摆，避免建筑跳远。可选查看 SaveProbe 的 MOVE_OUTSIDE 断言。
+
 ## 2027-01-02 B1 拖动手势（已介绍，未考核）
 CampInput.Pointer → MovePointer → Ground → Camp.ShowMovePreview。问：为什么不能直接把鼠标像素差当成地图位移？答：镜头缩放、旋转会改变屏幕方向与比例。用两条射线与地面的交点求差再取整，可保留最初抓住的位置。可选练习：旋转镜头后拖动木屋，观察是否跳格。
 

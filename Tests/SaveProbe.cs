@@ -373,6 +373,44 @@ public class SaveProbe : MonoBehaviour
             for(int i=0;i<3;i++) Click(c.RotateButton);
             if (c.MoveTurns!=0 || cam.transform.localToWorldMatrix!=cameraPose)
             { End(false); yield break; }
+            var rig = cam.transform.parent;
+            var rotation = rig.rotation;
+            var zoom = cam.orthographicSize;
+            var savedOrigin = c.MoveOrigin;
+            Vector2 middle=cam.pixelRect.center;
+            foreach (float size in new[]{3f,5f,7f})
+            for(int yaw=0;yaw<360;yaw+=45)
+            {
+                cam.orthographicSize=size;
+                rig.rotation=Quaternion.Euler(0,yaw,0);
+                var pose=cam.transform.localToWorldMatrix;
+                Vector2 offset=cam.WorldToScreenPoint(new Vector3(1,0,1))-cam.WorldToScreenPoint(Vector3.zero);
+                Point(middle,true);
+                Point(middle+offset);
+                Point(middle+offset,false,true);
+                if (c.MoveOrigin!=savedOrigin+Vector2Int.one || !c.Moving)
+                    throw new System.Exception($"Move missed grid at {yaw}/{size}");
+                Point(middle+offset,true);
+                Point(middle,false,true);
+                if (c.MoveOrigin!=savedOrigin || pose!=cam.transform.localToWorldMatrix)
+                    throw new System.Exception($"Move drift at {yaw}/{size}");
+            }
+            rig.rotation=rotation;
+            cam.orthographicSize=zoom;
+            Debug.Log("MOVE_DRAG 24 views round trip");
+            var beyond=new Vector2(Screen.width+10,middle.y);
+            Point(middle,true);
+            Point(beyond);
+            if (!c.Moving || c.MoveOrigin!=savedOrigin) { End(false); yield break; }
+            Point(middle+Vector2.right*(Screen.height/(2f*zoom)));
+            if (c.MoveOrigin!=savedOrigin+Vector2Int.right) { End(false); yield break; }
+            Point(beyond,false,true);
+            if (!c.GhostHidden || c.SavePending || !Idle()) { End(false); yield break; }
+            Point(roof,true);
+            yield return new WaitForSecondsRealtime(.55f);
+            Point(roof,false,true);
+            if (!c.Moving || c.MoveOrigin!=new Vector2Int(2,2)) { End(false); yield break; }
+            Debug.Log("MOVE_OUTSIDE reentry, release cancellation and fresh origin OK");
             Click(c.CancelButton);
             Debug.Log($"MOVE_INPUT origin={c.MoveOrigin} turns={c.MoveTurns} cancelled={c.GhostHidden}");
             End(c.GhostHidden && c.Wood==6 && c.Beds==3 && c.HutComplete && Idle());
