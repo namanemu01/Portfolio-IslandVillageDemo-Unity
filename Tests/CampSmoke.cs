@@ -37,6 +37,21 @@ static class CampSmoke
             }
             if (phase==0) {
                 Physics.SyncTransforms();
+                // From the north-east T7's crown is in front of the rock.
+                var rig = cam.transform.parent;
+                rig.rotation = Quaternion.Euler(0,225,0);
+                var rock = Pick("S1");
+                if (!Physics.Raycast(cam.ScreenPointToRay(rock),out var front) ||
+                    front.transform.parent.name!="T7") throw new Exception("Expected T7 over S1");
+                foreach (var id in new[]{"T7","S1","T7"}) {
+                    Tap(rock);
+                    var pickAnchor = cam.WorldToScreenPoint(c.PickPoint(id)+Vector3.up*(id=="S1"?.55f:.75f));
+                    Debug.Log($"PICK expected={id} pickAnchor={Screen.height-pickAnchor.y} actual={c.Axe.yMax}");
+                    if(c.Axe.width==0 || Mathf.Abs(c.Axe.yMax-(Screen.height-pickAnchor.y))>.1f)
+                        throw new Exception("Overlapping pick "+id);
+                }
+                c.Select(new Vector2(-Screen.width,-Screen.height));
+                rig.rotation = Quaternion.identity;
                 // Rename the actual hit visual in this temporary scene before testing selection.
                 var p=Pick("T7");
                 Check(Physics.Raycast(cam.ScreenPointToRay(p), out var visual), "T7 hit");

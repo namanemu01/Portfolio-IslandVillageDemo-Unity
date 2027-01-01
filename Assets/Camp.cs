@@ -288,12 +288,42 @@ public sealed partial class Camp : MonoBehaviour
         grid.SetBlocked(new Vector2Int(x,z), true);
     }
 
+    Vector2 lastPick;
+    Matrix4x4 lastPickView;
+    readonly System.Collections.Generic.List<int> pickOrder = new();
+
+    int ResourceAt(Transform hit)
+    {
+        for (int i=0; i<trees.Length; i++)
+            if (trees[i] && hit.IsChildOf(trees[i])) return i;
+        return -1;
+    }
+
     public void Select(Vector2 screen)
     {
+        var ray = view.ScreenPointToRay(screen);
+        var matrix = view.projectionMatrix * view.worldToCameraMatrix;
+        int previous = selected;
         selected = -1;
-        if (!Physics.Raycast(view.ScreenPointToRay(screen), out var hit)) return;
-        for (int i=0; i<trees.Length; i++)
-            if (trees[i] && hit.transform.IsChildOf(trees[i])) selected = i;
+        if (!Physics.Raycast(ray, out var hit)) return;
+        selected = ResourceAt(hit.transform);
+        bool repeat = previous >= 0 && selected >= 0 && lastPickView == matrix &&
+            Vector2.Distance(lastPick,screen) <= Mathf.Max(6,Screen.height*.012f);
+        lastPick = screen;
+        lastPickView = matrix;
+        if (!repeat) return;
+
+        // Keep the first tap cheap. Only cycle distinct resources on a repeat tap.
+        var hits = Physics.RaycastAll(ray);
+        System.Array.Sort(hits,(a,b) => a.distance.CompareTo(b.distance));
+        pickOrder.Clear();
+        foreach (var candidate in hits)
+        {
+            int index = ResourceAt(candidate.transform);
+            if (index >= 0 && !pickOrder.Contains(index)) pickOrder.Add(index);
+        }
+        int current = pickOrder.IndexOf(previous);
+        if (current >= 0) selected = pickOrder[(current+1)%pickOrder.Count];
     }
 
     public Rect Axe

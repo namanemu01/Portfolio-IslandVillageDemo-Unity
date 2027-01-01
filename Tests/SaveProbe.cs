@@ -147,6 +147,21 @@ public class SaveProbe : MonoBehaviour
                         Debug.Log($"ORBIT zoom={zoom} yaw={angle} marker={r} overlap={overlap}");
                         if (overlap || !c.PendingCelebration) valid=false;
                         Frame($"orbit-{zoom}-{angle}");
+                        if (zoom==5)
+                        {
+                            foreach (string id in new[]{"T8","T9"})
+                            {
+                                Vector2 point = cam.WorldToScreenPoint(c.PickPoint(id));
+                                Tap(point);
+                                float rise = 2.3f - (id=="T8" ? 1.55f : 2f)*.775f;
+                                Vector2 anchor = cam.WorldToScreenPoint(c.PickPoint(id)+Vector3.up*rise);
+                                bool picked = c.Axe.width>0 && Vector2.Distance(anchor,
+                                    new Vector2(c.Axe.center.x,Screen.height-c.Axe.yMax))<1;
+                                Debug.Log($"HUT_PICK yaw={angle} id={id} point={point} picked={picked}");
+                                if (!picked || !Idle() || !c.PendingCelebration) valid=false;
+                                c.Select(new Vector2(-Screen.width,-Screen.height));
+                            }
+                        }
                     }
                 }
                 // Face the hut along screen-right, then pan until only half the label remains.
