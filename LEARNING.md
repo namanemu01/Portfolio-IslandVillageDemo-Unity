@@ -1,3 +1,6 @@
+## 2027-01-02 采集音效（已介绍，未考核）
+Camp.Advance → RecordGain → PlayPickup。问：已有 isPlaying，为何还要检查 dspTime？答：同帧请求可能早于音频线程开始播放，额外记录下一次允许播放的时间可阻止密集重触发。可选对比两行 PICKUP 峰值。
+
 ## 2027-01-01 并发反馈（已介绍，未考核）
 Camp.Advance → RecordGain → VisibleGain，与 Notify → VisibleNotice 分开。问：为什么不能用 LastNotice 判断提示已经消失？答：它保留最近一条消息，显示还取决于计时器。可选练习：对照 gather 阶段的 COEXIST 与 EXPIRED 两行。
 

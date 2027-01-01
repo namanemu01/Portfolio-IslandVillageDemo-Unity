@@ -16,6 +16,38 @@ public sealed partial class Camp : MonoBehaviour
     string notice;
     float until;
     float gainUntil;
+    AudioSource pickup;
+    double nextPickup;
+
+    void PlayPickup()
+    {
+        if (Application.isBatchMode || AudioListener.volume <= 0 || AudioListener.pause) return;
+        if (pickup && (pickup.isPlaying || AudioSettings.dspTime < nextPickup)) return;
+        if (!pickup)
+        {
+            if (!FindFirstObjectByType<AudioListener>()) view.gameObject.AddComponent<AudioListener>();
+            pickup = gameObject.AddComponent<AudioSource>();
+            pickup.playOnAwake = false;
+            pickup.spatialBlend = 0;
+            // One reusable, short wooden tap for online harvests.
+            var samples = new float[4410];
+            for (int i=0;i<samples.Length;i++)
+            {
+                float t = i/44100f;
+                samples[i] = .1f*Mathf.Min(1,t*1000)*Mathf.Exp(-64*t)*
+                    Mathf.Sin(2*Mathf.PI*(540-1400*t)*t);
+            }
+            pickup.clip = AudioClip.Create("Harvest tap", samples.Length,1,44100,false);
+            pickup.clip.SetData(samples,0);
+        }
+        nextPickup = AudioSettings.dspTime + .15;
+        pickup.Play();
+    }
+
+    void OnDestroy()
+    {
+        if (pickup && pickup.clip) Destroy(pickup.clip);
+    }
     int gainedWood, gainedStone, gainedGrass;
     string gain;
     public string VisibleGain => Time.time < gainUntil ? gain : "";
@@ -32,6 +64,7 @@ public sealed partial class Camp : MonoBehaviour
         if (gainedGrass > 0) gain += $"Grass +{gainedGrass}";
         gain = gain.TrimEnd();
         gainUntil = Time.time + 2;
+        PlayPickup();
     }
 
     string[] resourceIds;

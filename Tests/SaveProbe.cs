@@ -102,6 +102,29 @@ public class SaveProbe : MonoBehaviour
                     Debug.Log($"MUTED gain={c.VisibleGain} wood={c.Wood}");
                     if (c.VisibleGain!="Wood +3" || c.Wood!=6) { End(false); yield break; }
                     Snapshot("gain");
+                    if (!Application.isBatchMode)
+                    {
+                        if (c.GetComponent<AudioSource>()) { End(false); yield break; }
+                        AudioListener.volume=1;
+                    }
+                }
+                else if (!Application.isBatchMode)
+                {
+                    var source = c.GetComponent<AudioSource>();
+                    if (!source || c.GetComponents<AudioSource>().Length!=1) { End(false); yield break; }
+                    var tap=typeof(Camp).GetMethod("PlayPickup",System.Reflection.BindingFlags.Instance |
+                        System.Reflection.BindingFlags.NonPublic);
+                    for(int n=0;n<8;n++) tap.Invoke(c,null);
+                    var buffer=new float[1024];
+                    float max=0;
+                    var stop=Time.realtimeSinceStartup+.35f;
+                    do {
+                        yield return null;
+                        AudioListener.GetOutputData(buffer,0);
+                        foreach(var v in buffer) max=Mathf.Max(max,Mathf.Abs(v));
+                    } while(Time.realtimeSinceStartup<stop);
+                    Debug.Log($"PICKUP wood={c.Wood} peak={max} playing={source.isPlaying}");
+                    if (max<.001f || max>.13f || source.isPlaying) { End(false); yield break; }
                 }
             }
             End(c.Wood == 12 && c.IsResourceActive("T7") && Idle() && c.HutPreview()==CampGrid.Site.Blocked);
