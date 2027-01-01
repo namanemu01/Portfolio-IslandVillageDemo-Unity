@@ -1,3 +1,6 @@
+## 2027-01-02 B1 拖动手势（已介绍，未考核）
+CampInput.Pointer → MovePointer → Ground → Camp.ShowMovePreview。问：为什么不能直接把鼠标像素差当成地图位移？答：镜头缩放、旋转会改变屏幕方向与比例。用两条射线与地面的交点求差再取整，可保留最初抓住的位置。可选练习：旋转镜头后拖动木屋，观察是否跳格。
+
 ## 2027-01-02 B1 预览染色（已介绍，未考核）
 Camp.ShowMovePreview → PreviewHutMove → PlaceHut02 → Renderer.SetPropertyBlock。问：为什么不直接修改共享材质颜色？答：共享材质也用于原屋，单独给预览渲染器设置属性能避免原屋被染色。可选对照三张图里的原屋颜色。
 
