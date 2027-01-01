@@ -8,6 +8,25 @@ public sealed partial class Camp
     Renderer[] ghostParts;
     readonly Color validMove = new Color(.18f,1,.72f);
     readonly Color invalidMove = new Color(1,.32f,.26f);
+    public bool Moving => moveGhost && moveGhost.gameObject.activeSelf;
+    public Vector2Int MoveOrigin => moveSite.plot.min;
+    public int MoveTurns { get; private set; }
+    public Rect RotateButton => new Rect(Screen.width*.5f-112,Screen.height-54,108,42);
+    public Rect CancelButton => new Rect(Screen.width*.5f+4,Screen.height-54,108,42);
+
+    public bool BeginMove(Vector2 point)
+    {
+        if (!ready || dirty || !HutComplete || !hutModel) return false;
+        var ray = view.ScreenPointToRay(point);
+        foreach (var part in hutModel.GetComponentsInChildren<Renderer>())
+        {
+            if (!part.bounds.IntersectRay(ray)) continue;
+            selected = -1;
+            ShowMovePreview(hut.Plot.min,0);
+            return Moving;
+        }
+        return false;
+    }
 
     public CampGrid.Site ShowMovePreview(Vector2Int origin, int turns)
     {
@@ -27,6 +46,7 @@ public sealed partial class Camp
                 part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
         moveSite = hut.Candidate(origin,turns);
+        MoveTurns = (turns%4+4)%4;
         moveResult = result;
         PlaceHut02(moveGhost,moveSite);
         if (recolor)
@@ -96,8 +116,10 @@ public sealed partial class Camp
             PreviewLine(door+new Vector2(-7,7),door+new Vector2(7,-7),color);
         }
         GUI.color = saved;
-        GUI.Box(new Rect(Screen.width/2f-105,Screen.height-48,210,32),
+        GUI.Box(new Rect(Screen.width/2f-112,Screen.height-86,224,28),
             valid ? "Move preview   /   Clear" : moveResult==CampGrid.Site.NoAccess ?
             "Keep entrances accessible" : "Site blocked");
+        GUI.Box(RotateButton,"Rotate 90°");
+        GUI.Box(CancelButton,"Cancel");
     }
 }

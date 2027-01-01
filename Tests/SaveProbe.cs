@@ -324,7 +324,8 @@ public class SaveProbe : MonoBehaviour
         }
         else if (stage == "preview")
         {
-            c.GetComponent<CampInput>().enabled=false;
+            var controls=c.GetComponent<CampInput>();
+            controls.enabled=false;
             foreach (var state in new[]{CampGrid.Site.Ready,CampGrid.Site.NoAccess,CampGrid.Site.Blocked})
             {
                 if (!c.ProbeMove(state)) { End(false); yield break; }
@@ -337,6 +338,43 @@ public class SaveProbe : MonoBehaviour
                 }
             }
             c.HideMovePreview();
+            var handler=typeof(CampInput).GetMethod("Pointer",System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic);
+            void Point(Vector2 p,bool down=false,bool up=false) =>
+                handler.Invoke(controls,new object[]{p,down,up});
+            void Click(Rect r)
+            {
+                var p=new Vector2(r.center.x,Screen.height-r.center.y);
+                Point(p,true);
+                Point(p,false,true);
+            }
+            var cameraPose=cam.transform.localToWorldMatrix;
+            Vector2 roof=cam.WorldToScreenPoint(new Vector3(3,1,3));
+            Point(roof,true);
+            Point(roof,false,true);
+            if (c.Moving) { End(false); yield break; }
+            Point(roof,true);
+            yield return new WaitForSecondsRealtime(.55f);
+            Point(roof);
+            if (!c.Moving || c.MoveOrigin!=new Vector2Int(2,2)) { End(false); yield break; }
+            Vector2 destination=cam.WorldToScreenPoint(new Vector3(0,1,-2));
+            Point(destination);
+            Point(destination,false,true);
+            if (c.MoveOrigin!=new Vector2Int(-1,-3)) { End(false); yield break; }
+            Click(c.RotateButton);
+            if (c.MoveTurns!=1) { End(false); yield break; }
+            yield return new WaitForEndOfFrame();
+            if (System.Array.IndexOf(args,"-captureHud")>=0)
+            {
+                var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes("preview-gesture.png",frame.EncodeToPNG());
+                Destroy(frame);
+            }
+            for(int i=0;i<3;i++) Click(c.RotateButton);
+            if (c.MoveTurns!=0 || cam.transform.localToWorldMatrix!=cameraPose)
+            { End(false); yield break; }
+            Click(c.CancelButton);
+            Debug.Log($"MOVE_INPUT origin={c.MoveOrigin} turns={c.MoveTurns} cancelled={c.GhostHidden}");
             End(c.GhostHidden && c.Wood==6 && c.Beds==3 && c.HutComplete && Idle());
         }
         else if (stage == "restored")

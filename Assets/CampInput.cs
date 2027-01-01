@@ -10,6 +10,41 @@ public sealed class CampInput : MonoBehaviour
     bool orbiting;
     float lastOrbitX;
     bool pressedAxe, pressedBuild;
+    const float HoldSeconds = .45f;
+    float pressedAt;
+    bool holdChecked;
+    Vector2Int dragOrigin;
+    enum MoveControl { Map, Rotate, Cancel }
+    MoveControl pressedControl;
+
+    MoveControl ControlAt(Vector2 p)
+    {
+        p.y = Screen.height-p.y;
+        if (camp.RotateButton.Contains(p)) return MoveControl.Rotate;
+        if (camp.CancelButton.Contains(p)) return MoveControl.Cancel;
+        return MoveControl.Map;
+    }
+
+    Vector3 Ground(Vector2 p)
+    {
+        var ray = view.ScreenPointToRay(p);
+        return ray.GetPoint(-ray.origin.y/ray.direction.y);
+    }
+
+    void MovePointer(Vector2 point, bool up)
+    {
+        if (pressedControl==MoveControl.Map && dragged)
+        {
+            var delta = Ground(point)-Ground(start);
+            var origin = dragOrigin + Vector2Int.RoundToInt(new Vector2(delta.x,delta.z));
+            if (origin!=camp.MoveOrigin) camp.ShowMovePreview(origin,camp.MoveTurns);
+        }
+        if (!up) return;
+        tracking = false;
+        if (dragged || ControlAt(point)!=pressedControl) return;
+        if (pressedControl==MoveControl.Cancel) camp.HideMovePreview();
+        else if (pressedControl==MoveControl.Rotate) camp.ShowMovePreview(camp.MoveOrigin,camp.MoveTurns+1);
+    }
     bool HitsBuild(Vector2 p) => (camp.BuildButton.Contains(new Vector2(p.x, Screen.height-p.y)) || camp.Marker.Contains(new Vector2(p.x, Screen.height-p.y))) && !HitsAxe(p);
 
     public void Init(Camp owner, Camera cameraView, Transform root)
@@ -37,14 +72,25 @@ public sealed class CampInput : MonoBehaviour
         orbiting = true;
     }
 
-    void OnDisable() => tracking = orbiting = false;
+    void OnDisable() => CancelGesture();
+    void CancelGesture()
+    {
+        tracking = orbiting = false;
+        if (camp && camp.Moving) camp.HideMovePreview();
+    }
     void OnApplicationFocus(bool focused)
     {
-        if (!focused) tracking = orbiting = false;
+        if (!focused) CancelGesture();
     }
 
     void Update()
     {
+        if (camp.Moving && Input.GetKeyDown(KeyCode.Escape))
+        {
+            tracking = false;
+            camp.HideMovePreview();
+            return;
+        }
         if (Input.touchCount == 0 && Input.GetMouseButton(2))
         {
             Orbit(Input.mousePosition.x, Input.GetMouseButtonDown(2));
@@ -61,7 +107,7 @@ public sealed class CampInput : MonoBehaviour
         if (Input.touchCount == 1)
         {
             Touch t = Input.GetTouch(0);
-            if (t.phase == TouchPhase.Canceled) { tracking = false; return; }
+            if (t.phase == TouchPhase.Canceled) { CancelGesture(); return; }
             Pointer(t.position,t.phase == TouchPhase.Began,t.phase == TouchPhase.Ended);
             return;
         }
@@ -89,11 +135,30 @@ public sealed class CampInput : MonoBehaviour
             tracking = true;
             dragged = false;
             start = previous = point;
+            pressedAt = Time.unscaledTime;
+            holdChecked = false;
+            if (camp.Moving)
+            {
+                pressedControl = ControlAt(point);
+                dragOrigin = camp.MoveOrigin;
+                return;
+            }
             pressedAxe = HitsAxe(point);
             pressedBuild = HitsBuild(point);
         }
         if (!tracking) return;
         dragged |= (point-start).magnitude > Mathf.Max(6,Screen.height*.012f);
+        if (!camp.Moving && !holdChecked && !dragged && !pressedAxe && !pressedBuild &&
+            Time.unscaledTime-pressedAt>=HoldSeconds)
+        {
+            holdChecked = true;
+            if (camp.BeginMove(start))
+            {
+                pressedControl = MoveControl.Map;
+                dragOrigin = camp.MoveOrigin;
+            }
+        }
+        if (camp.Moving) { MovePointer(point,up); return; }
         if (dragged && !pressedAxe)
         {
             Vector2 delta = (previous-point)*(2*view.orthographicSize/Screen.height);
