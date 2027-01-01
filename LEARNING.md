@@ -1,3 +1,6 @@
+## 2027-01-02 B1 格子旋转（已介绍，未考核）
+CampSmoke.RotationCases → Camp.HutPlan.Candidate → CampGrid.PreviewPlacement。面试问：为什么右转后入口局部坐标是 (z, 宽度−1−x)？答：格子下标从 0 开始，右转把原横轴反向映射到纵轴，最大下标是宽度减一。可选练习：宽 5、深 2、入口 (1,-1) 右转得到 (-1,3)。
+
 ## 2027-01-02 B1 多源广度优先搜索（已介绍，未考核）
 Tests/CampSmoke.PlacementCases → CampGrid.PreviewPlacement → CanStand。问：新屋门口有空地为什么仍不能确认？答：新屋可能切断旧屋的唯一通路。把居民格一起放进队列，在未来占地上扩展四邻格，检查所有门前格是否都被访问。可选实验：把 (1,-4) 再封上，预测原屋是否可达。
 

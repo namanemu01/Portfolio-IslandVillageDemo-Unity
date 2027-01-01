@@ -77,6 +77,21 @@ public sealed partial class Camp : MonoBehaviour
         public RectInt Plot => new RectInt(x,z,width,depth);
         public Vector2Int Door => new Vector2Int(x+doorOffset,z-1);
 
+        // B1 preview: keep the minimum footprint cell fixed. Unity +Y turns
+        // map (x,z) to (z,-x); shift the rotated cells back to a zero minimum.
+        public CampGrid.House Candidate(Vector2Int origin, int quarterTurns)
+        {
+            var size = Plot.size;
+            var entrance = Door - Plot.min;
+            int turns = (quarterTurns%4+4)%4;
+            for (int i=0; i<turns; i++)
+            {
+                entrance = new Vector2Int(entrance.y, size.x-1-entrance.x);
+                size = new Vector2Int(size.y,size.x);
+            }
+            return new CampGrid.House(new RectInt(origin,size),origin+entrance);
+        }
+
         public static HutPlan Parse(string json, bool legacy = false)
         {
             var plan = JsonUtility.FromJson<HutPlan>(json);

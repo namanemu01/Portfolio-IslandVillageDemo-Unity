@@ -13,10 +13,54 @@ static class CampSmoke
         HarvestCases.Run();
         SaveCases.Run();
         PlacementCases();
+        RotationCases();
         EditorApplication.ExecuteMenuItem("Island/Open Camp");
         SessionState.SetBool("smoke",true);
         EditorApplication.delayCall += () => EditorApplication.EnterPlaymode();
     }
+    static void RotationCases()
+    {
+        var plan = Camp.HutPlan.Parse(Resources.Load<TextAsset>("FirstHut").text);
+        var original = plan.Candidate(plan.Plot.min,0);
+        if (original.plot!=plan.Plot || original.door!=plan.Door)
+            throw new Exception("B1 changed original plan");
+        var grid = new CampGrid();
+        var empty = Array.Empty<CampGrid.House>();
+        int ready=0, noAccess=0, outside=0;
+        var directions = new[]{Vector2Int.down,Vector2Int.left,Vector2Int.up,Vector2Int.right};
+        for (int x=-4; x<=4; x++)
+        for (int z=-4; z<=4; z++)
+        for (int turn=0; turn<4; turn++)
+        {
+            var origin = new Vector2Int(x,z);
+            var house = plan.Candidate(origin,turn);
+            var door = origin+Vector2Int.one+2*directions[turn];
+            if (house.door!=door || house.plot!=new RectInt(x,z,3,3))
+                throw new Exception($"B1 wrong footprint or door {origin} {turn}");
+            var start = new Vector2Int(x<0 ? 4 : -4,0);
+            var result = grid.PreviewPlacement(house,empty,new[]{start});
+            var expected = x>2 || z>2 ? CampGrid.Site.Blocked :
+                Math.Abs(door.x)>4 || Math.Abs(door.y)>4 ? CampGrid.Site.NoAccess : CampGrid.Site.Ready;
+            if (result!=expected) throw new Exception($"B1 {origin} {turn}: {result} expected {expected}");
+            if (result==CampGrid.Site.Ready) ready++;
+            else if (result==CampGrid.Site.NoAccess) noAccess++;
+            else outside++;
+        }
+        // An off-centre entrance catches mirrored offsets hidden by the symmetric hut.
+        var wide = new Camp.HutPlan{x=1,z=1,width=5,depth=2,doorOffset=1};
+        var offsets = new[]{new Vector2Int(1,-1),new Vector2Int(-1,3),
+            new Vector2Int(3,2),new Vector2Int(2,1)};
+        for (int turn=-4;turn<=4;turn++)
+        {
+            var origin = new Vector2Int(-2,-1);
+            var h = wide.Candidate(origin,turn);
+            var size = turn%2==0 ? new Vector2Int(5,2) : new Vector2Int(2,5);
+            if (h.plot!=new RectInt(origin,size) || h.door!=origin+offsets[(turn+4)%4])
+                throw new Exception($"B1 rectangular rotation {turn}");
+        }
+        Debug.Log($"B1 ROTATION ready={ready} noAccess={noAccess} outside={outside} rectangular=9");
+    }
+
     static void PlacementCases()
     {
         var grid = new CampGrid();
@@ -36,7 +80,8 @@ static class CampSmoke
         Expect(old,CampGrid.Site.Blocked,"overlap");
         grid.SetBlocked(door,true);
         Expect(proposal,CampGrid.Site.NoAccess,"blocked entrance");
-        Expect(new CampGrid.House(center,new Vector2Int(-2,0)),CampGrid.Site.Ready,"rotated entrance");
+        var plan = Camp.HutPlan.Parse(Resources.Load<TextAsset>("FirstHut").text);
+        Expect(plan.Candidate(center.min,1),CampGrid.Site.Ready,"rotated entrance");
         grid.SetBlocked(door,false);
         // x=1 is a barrier except for the proposal's footprint.
         for(int y=-4;y<=4;y++) if(Math.Abs(y)>1) grid.SetBlocked(new Vector2Int(1,y),true);
