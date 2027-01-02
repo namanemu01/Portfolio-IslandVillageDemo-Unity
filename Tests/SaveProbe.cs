@@ -41,36 +41,45 @@ public sealed partial class Camp
         return !SavePending;
     }
 
-    public bool ReturnHome()
+    public bool ReturnHome(int wood=6)
     {
         if (!CheckRelocation()) return false;
         ShowMovePreview(hut.Plot.min,0);
-        return ConfirmMove() && CheckHome();
+        return ConfirmMove() && CheckHome(wood);
     }
 
-    public bool CheckHome()
+    public bool CheckHome(int wood)
     {
         if (!ready || CurrentHutOrigin!=hut.Plot.min || hutTurns!=0 || !CanStand(hut.Door) ||
             terrain.GetVector("_Door")!=new Vector4(3,1,0,0) || hutModel.forward!=Vector3.forward)
             return false;
         foreach (var cell in hut.Plot.allPositionsWithin) if (CanStand(cell)) return false;
         foreach (var cell in new RectInt(-1,-3,3,3).allPositionsWithin) if (!CanStand(cell)) return false;
-        return !SavePending && Beds==3 && Wood==6 && Stone==4 && Grass==1;
+        return !SavePending && Beds==3 && Wood==wood && Stone==4 && Grass==1;
     }
 
-    public bool ProbeDetour()
+    public bool ProbeDetour(bool pair=false)
     {
-        if (!CheckHome()) return false;
-        // Controlled starts make the first worker cross the proposed footprint en route to T8.
-        residents[0].cell=new Vector2Int(-4,-2);
-        residents[1].cell=new Vector2Int(-4,4);
+        int wood=pair ? 9 : 6;
+        if (!CheckHome(wood)) return false;
+        // In the pair case only the SECOND route is cut. Checking just worker 0 must fail.
+        int crossing=pair ? 1 : 0;
+        residents[crossing].cell=new Vector2Int(-4,-2);
+        residents[1-crossing].cell=new Vector2Int(-4,4);
         Advance(NowMs());
+        if (pair)
+        {
+            selected=System.Array.IndexOf(resourceIds,"T9");
+            Confirm();
+            if (TargetOf(0)!="T9" || residents[0].nextStepMs==0) return false;
+        }
+        var other=harvest.Read("T9");
         selected=System.Array.IndexOf(resourceIds,"T8");
         Confirm();
         var origin=new Vector2Int(-1,-3);
         var job=harvest.Read("T8").job;
         var arrival=harvest.Read("T8").arrivalMs;
-        if (job==0 || TargetOf(0)!="T8" || ShowMovePreview(origin,1)!=CampGrid.Site.Ready) return false;
+        if (job==0 || TargetOf(crossing)!="T8" || ShowMovePreview(origin,1)!=CampGrid.Site.Ready) return false;
         // Close the bypasses after the preview. The door remains reachable on the left.
         void Barrier(bool blocked)
         {
@@ -78,14 +87,20 @@ public sealed partial class Camp
         }
         Barrier(true);
         bool rejected=!ConfirmMove() && Moving && moveResult==CampGrid.Site.NoAccess &&
-            CheckHome() && harvest.Read("T8").job==job;
+            CheckHome(wood) && harvest.Read("T8").job==job && harvest.Read("T9").job==other.job;
         Barrier(false);
         if (!rejected || !ConfirmMove() || !CheckRelocation()) return false;
-        Advance(residents[0].nextStepMs);
+        Advance(residents[crossing].nextStepMs);
         var task=harvest.Read("T8");
-        Debug.Log($"MOVE detour job={task.job} extraMs={task.arrivalMs-arrival} blockedRejected={rejected}");
-        return task.job==job && task.arrivalMs>arrival && !SavePending;
+        var direct=harvest.Read("T9");
+        Debug.Log($"MOVE detour worker={crossing} job={task.job} extraMs={task.arrivalMs-arrival} direct={direct.job} blockedRejected={rejected}");
+        return task.job==job && task.arrivalMs>arrival && !SavePending &&
+            direct.job==other.job && direct.arrivalMs==other.arrivalMs;
     }
+
+    public bool PairSettled(int rounds) => CheckRelocation() && Wood==9+6*rounds &&
+        harvest.Read("T8").cuts==2+rounds && harvest.Read("T9").cuts==rounds &&
+        Beds==3 && Stone==4 && Grass==1 && Celebrations==0;
 
     public bool ProbeMove(CampGrid.Site expected)
     {
@@ -513,6 +528,15 @@ public class SaveProbe : MonoBehaviour
         else if (stage=="detour") End(Idle() && c.ProbeDetour());
         else if (stage=="detourDone") End(c.CheckRelocation() && Idle() && c.Wood==9 &&
             c.Beds==3 && c.Stone==4 && c.Grass==1 && c.Celebrations==0);
+        else if (stage=="pairMove") End(Idle() && c.ReturnHome(9) && c.ProbeDetour(true));
+        else if (stage=="redispatch")
+        {
+            if (!Idle() || !c.PairSettled(1)) { End(false); yield break; }
+            Send("T8");
+            Send("T9");
+            End(c.TargetOf(1)=="T8" && c.TargetOf(0)=="T9" && !c.SavePending);
+        }
+        else if (stage=="pairDone") End(Idle() && c.PairSettled(2));
         else if (stage == "start")
         {
             var dir = System.IO.Path.Combine(Application.persistentDataPath,"IslandVillage","Player");

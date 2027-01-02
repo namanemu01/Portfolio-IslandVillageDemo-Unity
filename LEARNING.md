@@ -1,3 +1,6 @@
+## 2027-01-02 B1 双工人回归（已介绍，未考核）
+SaveProbe.ProbeDetour(true) → Camp.ConfirmMove → PreviewHutMove → CampGrid.Route。面试问：为什么专门让第二名工人无路可走？答：如果循环检查完第一人就提前返回成功，单人测试发现不了。先让第一人的路线畅通，截断第二人的路线，再恢复通路验证两张工单分别结算。可选看 PairSettled 如何用每棵树的采集次数排除一人重复领奖、另一人漏奖。
+
 ## 2027-01-02 B1 搬迁与寻路（已介绍，未考核）
 Camp.PreviewHutMove → CampGrid.PreviewPlacement → future.Route，实际到格后 Camp.Advance → HarvestRules.Reroute。面试问：为什么从下一格开始寻路？答：当前一步已经开始，角色到下一格才会重算路线。用搬迁后的临时网格做广度优先搜索，能绕行就保留任务，无路则拒绝搬迁。可选从 ProbeDetour 日志计算绕行步数，1332 ÷ 333 = 4。
 

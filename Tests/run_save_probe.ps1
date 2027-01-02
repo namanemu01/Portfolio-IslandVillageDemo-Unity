@@ -27,7 +27,7 @@ $index = 0
 $ack = if ($Hud -or $VisibleHud) { 'hud' } else { 'ack' }
 $stages = @('walk','four','five','read','read','gather','verify')
 $combined = @('simultaneous','preview','restored','seedMove','readMove','readMove',
-    'returnHome','detour','detourDone','detourDone')
+    'returnHome','detour','detourDone','detourDone','pairMove','redispatch','pairDone','pairDone')
 if ($ack -eq 'hud') { $stages += $combined }
 $stages += @('start','restart','restart')
 if ($ack -eq 'hud') { $stages = @('selection') + $stages + @('default-hud','default-quiet') }
@@ -46,6 +46,7 @@ foreach ($case in ($stages + @($ack,'quiet'))) {
     Write-Output $line.Line
     if ($stage -eq 'start') { Start-Sleep -Seconds 7 }
     if ($stage -eq 'walk') { Start-Sleep -Seconds 4 }
-    if ($stage -eq 'detour') { Start-Sleep -Seconds 7 }
+    if ($stage -in 'detour','pairMove') { Start-Sleep -Seconds 7 }
+    if ($stage -eq 'redispatch') { Start-Sleep -Seconds 3 }
     if ($stage -eq 'five') { Start-Sleep -Seconds 3 }
 }
