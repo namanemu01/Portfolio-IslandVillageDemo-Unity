@@ -7,11 +7,13 @@ public sealed partial class Camp
 {
     public static long ProbeTime;
     public const long WalkStart=2000000000000L;
+    public bool PanelsSeparate => !WorkerPanel.Overlaps(BedGainPanel) && BedGainPanel.xMax<=Screen.width;
 
     public bool HousingStep(string stage)
     {
         if (!ready || dirty) return false;
-        bool Waiting() => housing.Population==3 && housing.Waiting==1 && !housing.CanWork(Companion);
+        bool Waiting() => housing.Population==3 && housing.Waiting==1 && !housing.CanWork(Companion) &&
+            workers.Length==2 && transform.Find("Tourist 3")==null;
         bool Settled() => housing.Population==3 && housing.Housed==3 && housing.CanWork(Companion) &&
             System.Array.Exists(housing.Capture(),p=>p.id==Companion && p.home=="hut-1" && p.bed==0);
         Debug.Log($"ROSTER {stage} capacity={Beds} population={housing.Population} waiting={housing.Waiting} admitted={Settled()}");
@@ -43,6 +45,24 @@ public sealed partial class Camp
                 return Settled() && CheckRelocation() && !AdmitCompanion() && Wood==3;
             case "readAfter":
                 return Settled() && !relocated && !RescueCompanion() && !AdmitCompanion() && Wood==3;
+            case "thirdSend":
+                if (!Settled() || workers.Length!=3 || !Available(2) || !workers[2].gameObject.activeSelf ||
+                    residents[2].cell==residents[0].cell || residents[2].cell==residents[1].cell) return false;
+                // Make R3 the closest candidate without assigning a worker directly.
+                residents[0].cell=new Vector2Int(-4,4);
+                residents[1].cell=new Vector2Int(-4,-4);
+                Advance(NowMs());
+                selected=System.Array.IndexOf(resourceIds,"T8");
+                Confirm();
+                Debug.Log($"THIRD start={residents[2].cell} job={TargetOf(2)}");
+                return TargetOf(2)=="T8" && !Available(2) && Available(0) && Available(1) &&
+                    residents[2].nextStepMs>0 && Wood==3 && !dirty;
+            case "thirdWalk":
+                return workers.Length==3 && TargetOf(2)=="T8" && !Available(2) &&
+                    Vector3.Distance(workers[2].position,Position(residents[2].cell))>.1f && Wood==3;
+            case "thirdDone":
+                return Settled() && workers.Length==3 && Available(2) && Wood==6 &&
+                    harvest.Read("T8").cuts==1 && !dirty;
             default: return false;
         }
     }
@@ -408,8 +428,13 @@ public class SaveProbe : MonoBehaviour
                 recoveryProfile="RescueFirst"; Camp.ProbeTime=Camp.WalkStart+20000; return;
             case "emptyHut": recoveryProfile="HutFirst"; Camp.ProbeTime=Camp.WalkStart; break;
             case "hutRescue": case "hutAdmit": case "readAfter":
+            case "thirdSend":
                 recoveryProfile="HutFirst"; Camp.ProbeTime=Camp.WalkStart+20000; return;
+            case "thirdWalk": recoveryProfile="HutFirst"; Camp.ProbeTime=Camp.WalkStart+20166; return;
+            case "thirdDone": recoveryProfile="HutFirst"; Camp.ProbeTime=Camp.WalkStart+30000; return;
             case "seedOld": recoveryProfile="SeedOld"; break;
+            case "rescueUI": recoveryProfile="RescueUI"; break;
+            case "rescueReload": recoveryProfile="RescueUI"; return;
             case "old2": recoveryProfile="Legacy2"; Camp.ProbeTime=Camp.WalkStart; return;
             case "old4": recoveryProfile="Legacy4"; Camp.ProbeTime=Camp.WalkStart; return;
             case "walkSite": recoveryProfile="WalkSite"; Camp.ProbeTime=Camp.WalkStart; break;
@@ -436,7 +461,8 @@ public class SaveProbe : MonoBehaviour
         var cam = c.GetComponentInChildren<Camera>();
         var args = System.Environment.GetCommandLineArgs();
         var stage = args[System.Array.IndexOf(args, "-probe") + 1];
-        bool Idle() => !c.HasBuilder && c.TargetOf(0) == null && c.TargetOf(1) == null;
+        bool Idle() => !c.HasBuilder && c.TargetOf(0)==null && c.TargetOf(1)==null &&
+            (!c.transform.Find("Tourist 3") || c.TargetOf(2)==null);
         void Send(string id = "T7")
         {
             Physics.SyncTransforms();
@@ -542,6 +568,54 @@ public class SaveProbe : MonoBehaviour
             End(c.Wood == 12 && !Idle());
         }
         else if (stage == "read") End(c.Wood == 15 && !c.IsResourceActive("T7") && Idle() && c.HutPreview()==CampGrid.Site.Ready && c.CanStand(new Vector2Int(2,2)));
+        else if (stage=="rescueUI")
+        {
+            var controls=c.GetComponent<CampInput>();
+            controls.enabled=false;
+            var handler=typeof(CampInput).GetMethod("Pointer",System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic);
+            void TapControl(Rect button)
+            {
+                if (button.width==0) throw new System.Exception("Missing camp control");
+                var p=new Vector2(button.center.x,Screen.height-button.center.y);
+                handler.Invoke(controls,new object[]{p,true,false});
+                handler.Invoke(controls,new object[]{p,false,true});
+            }
+            void CaptureUI(string name)
+            {
+                if (System.Array.IndexOf(args,"-captureHud")<0) return;
+                var shot=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(name+".png",shot.EncodeToPNG());
+                Destroy(shot);
+            }
+            TapControl(c.RescueButton);
+            if (c.SelectedKind!="Grass") { End(false); yield break; }
+            TapControl(c.Axe);
+            while (!Idle()) yield return null;
+            yield return new WaitForEndOfFrame();
+            CaptureUI("luggage");
+            TapControl(c.RescueButton);
+            if (c.Grass!=1 || c.transform.Find("Tourist 3")) { End(false); yield break; }
+            TapControl(c.BuildButton);
+            if (!c.Building) { End(false); yield break; }
+            while (!c.HutComplete) yield return null;
+            yield return new WaitForEndOfFrame();
+            if (!c.PanelsSeparate) { End(false); yield break; }
+            CaptureUI("assign-bed");
+            TapControl(c.RescueButton);
+            yield return new WaitForEndOfFrame();
+            CaptureUI("third-tourist");
+            if (!c.transform.Find("Tourist 3") || c.RescueButton.width!=0) { End(false); yield break; }
+            Send("T8");
+            Send("T9");
+            Send("S1");
+            yield return new WaitForEndOfFrame();
+            CaptureUI("three-jobs");
+            Debug.Log($"THREE jobs={c.TargetOf(0)},{c.TargetOf(1)},{c.TargetOf(2)}");
+            End(c.TargetOf(0)!=null && c.TargetOf(1)!=null && c.TargetOf(2)!=null && !c.SavePending);
+        }
+        else if (stage=="rescueReload")
+            End(c.transform.Find("Tourist 3") && Idle() && c.Wood==9 && c.Stone==2 && c.Grass==1 && c.Beds==3);
         else if (stage == "gather")
         {
             AudioListener.volume = 0;

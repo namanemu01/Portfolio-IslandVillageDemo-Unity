@@ -1,8 +1,8 @@
-param([string]$Unity=$env:UNITY_EDITOR, [switch]$B1, [switch]$B2)
+param([string]$Unity=$env:UNITY_EDITOR, [switch]$B1, [switch]$B2, [switch]$Rescue)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
-if ($B1 -and $B2) { throw 'Select one edition' }
-$edition=if ($B2) { 'B2' } elseif ($B1) { 'B1' } else { 'A4' }
+if (($B1 -and $B2) -or ($Rescue -and ($B1 -or $B2))) { throw 'Select one edition' }
+$edition=if ($Rescue) { 'Rescue' } elseif ($B2) { 'B2' } elseif ($B1) { 'B1' } else { 'A4' }
 $project=Join-Path $root ("Logs/"+$edition+"Build-"+[guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory $project | Out-Null
 Write-Output $project

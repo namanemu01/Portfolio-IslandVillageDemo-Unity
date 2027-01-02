@@ -18,8 +18,8 @@ public sealed partial class Camp : MonoBehaviour
     }
     int selected = -1;
     readonly CampGrid grid = new CampGrid();
-    readonly Transform[] workers = new Transform[2];
-    readonly string[] workerIds = { "R1", "R2" };
+    Transform[] workers = new Transform[2];
+    string[] workerIds = { "R1", "R2" };
     string notice;
     float until;
     float gainUntil;
@@ -131,6 +131,51 @@ public sealed partial class Camp : MonoBehaviour
     }
     public bool SavePending => dirty;
     public Rect BuildButton => new Rect(8,104,220,28);
+    public Rect RescueButton => ready && !Moving && !HutMenu && !IsResourceActive("T7") &&
+        !housing.CanWork(Companion) ? new Rect(8,Screen.height-76,206,66) : Rect.zero;
+
+    public void RescueAction()
+    {
+        if (RescueButton.width==0 || dirty) return;
+        if (IsResourceActive("G1"))
+        {
+            selected=System.Array.IndexOf(resourceIds,"G1");
+            return;
+        }
+        selected=-1;
+        if (housing.Waiting==0) RescueCompanion();
+        else if (!HutComplete) Notify(Building ? "Wait for the hut" : "Build a hut first");
+        else if (!AdmitCompanion()) Notify("Clear the hut entrance");
+        else Notify("Coral joined the camp!");
+    }
+
+    void DrawRescue()
+    {
+        var r=RescueButton;
+        if (r.width==0 || Event.current.type!=EventType.Repaint) return;
+        var color=GUI.color;
+        void Fill(float x,float y,float w,float h,Color tint)
+        {
+            GUI.color=tint;
+            GUI.DrawTexture(new Rect(r.x+x,r.y+y,w,h),Texture2D.whiteTexture);
+        }
+        var navy=new Color(.04f,.18f,.21f);
+        var gold=new Color(1,.78f,.35f);
+        Fill(0,0,r.width,r.height,navy);
+        Fill(0,0,4,r.height,gold);
+        Fill(24,19,16,8,gold);
+        Fill(27,22,10,5,navy);
+        Fill(14,25,36,23,new Color(.95f,.44f,.28f));
+        Fill(20,25,3,23,gold);
+        Fill(41,25,3,23,gold);
+        GUI.color=Color.white;
+        GUI.Label(new Rect(r.x+59,r.y+8,145,22),housing.Waiting>0 ? "Tourist waiting" : "Lost luggage");
+        GUI.color=gold;
+        GUI.Label(new Rect(r.x+59,r.y+33,145,24),IsResourceActive("G1") ? "Find grass G1  >" :
+            housing.Waiting==0 ? "Rescue tourist  >" : HutComplete ? "Assign hut bed  >" :
+            Building ? "Hut under construction" : "Build a hut first");
+        GUI.color=color;
+    }
 
     public bool StartHut()
     {
@@ -543,7 +588,7 @@ public sealed partial class Camp : MonoBehaviour
         }
         if (best < 0)
         {
-            Notify(anyAvailable ? "No path to " + key : "Both busy. Try again later.");
+            Notify(anyAvailable ? "No path to " + key : workers.Length==2 ? "Both busy. Try again later." : "All busy. Try later.");
             return;
         }
         long job = harvest.Begin(key, workerIds[best], distance * StepMs);
@@ -631,7 +676,8 @@ public sealed partial class Camp : MonoBehaviour
         }
         GUI.Box(new Rect(8,8,Mathf.Max(285, 210 + 68 * resourceIds.Length),30), resources);
         string Status(int id) => id==builder ? (HutStage==0 ? "To site" : "Building") : TargetOf(id) ?? "Idle";
-        GUI.Box(new Rect(8,40,200,28), $"Yellow: {Status(0)}     Blue: {Status(1)}");
+        string extra = workers.Length==3 ? $"     Coral: {Status(2)}" : housing.Waiting>0 ? "     Waiting: 1" : "";
+        GUI.Box(WorkerPanel, $"Yellow: {Status(0)}     Blue: {Status(1)}"+extra);
         if (VisibleNotice.Length > 0) GUI.Box(new Rect(8,72,200,30), VisibleNotice);
         if (VisibleGain.Length > 0) GUI.Box(new Rect(214,72,218,30), gain);
         if (previewLabel == null || Time.unscaledTime >= previewAt)
@@ -649,6 +695,7 @@ public sealed partial class Camp : MonoBehaviour
             PendingCelebration ? "Hut ready!  Show +1 bed" : previewLabel);
         if (!HasHut && !Moving) GUI.Box(ChooseSiteButton,"Choose site");
         DrawCelebration();
+        DrawRescue();
         if (selected >= 0) DrawTool(Axe);
     }
 

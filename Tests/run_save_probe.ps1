@@ -25,14 +25,16 @@ function Invoke-CampProbeProcess($exe, $arguments, $timeoutSeconds) {
 Invoke-CampProbeProcess $Unity "-batchmode -quit -force-d3d11 -projectPath `"$project`" -executeMethod SaveProbeBuild.Run -logFile `"$project/build.log`"" 1200
 $index = 0
 $ack = if ($Hud -or $VisibleHud) { 'hud' } else { 'ack' }
-$stages = @('walk','four','five','read','read','gather','verify')
+$stages = @('walk','four','five','read','read')
+if ($ack -eq 'hud') { $stages += @('rescueUI','rescueReload','rescueReload') }
+$stages += @('gather','verify')
 $combined = @('simultaneous','preview','restored','seedMove','readMove','readMove',
     'returnHome','detour','detourDone','detourDone','pairMove','redispatch','pairDone','pairDone')
 $custom = @('customStart','customResume','customDone','customDone')
 $natural = @('naturalStart','naturalDone','naturalDone')
 $staff = @('seedOld','old2','old4','walkSite','walkResume','busyBuild','staffStart','staffExit')
 $housing = @('rescueWait','waitBuild','waitConstruction','waitAdmit','occupiedMove','readOccupant',
-    'emptyHut','hutRescue','hutAdmit','readAfter')
+    'emptyHut','hutRescue','hutAdmit','readAfter','thirdSend','thirdWalk','thirdDone','thirdDone')
 if ($ack -eq 'hud') { $stages = $natural + $stages + $housing + $staff + $custom + $combined }
 $stages += @('start','restart','restart')
 if ($ack -eq 'hud') { $stages = @('selection') + $stages + @('default-hud','default-quiet') }
@@ -40,7 +42,7 @@ foreach ($case in ($stages + @($ack,'quiet'))) {
     $stage = $case -replace '^default-', ''
     $index++
     $log = "$project/$index-$case.log"
-    $render = $stage -in 'hud','selection','simultaneous','preview','customStart','naturalStart','staffStart' -or ($ack -eq 'hud' -and $stage -in 'four','gather')
+    $render = $stage -in 'hud','selection','simultaneous','preview','customStart','naturalStart','staffStart','rescueUI' -or ($ack -eq 'hud' -and $stage -in 'four','gather')
     $mode = if ($render) { '-screen-fullscreen 0 -screen-width 960 -screen-height 540' } else { '-batchmode' }
     if ($VisibleHud -and $render) { $mode += ' -captureHud' }
     if ($case -like 'default-*') { $mode += ' -defaultView' }
@@ -52,6 +54,7 @@ foreach ($case in ($stages + @($ack,'quiet'))) {
     $line = Select-String -LiteralPath $log -Pattern "^PROBE $stage .*ok=True"
     if (!$line) { throw "Missing result in $log" }
     Write-Output $line.Line
+    if ($stage -eq 'rescueUI') { Start-Sleep -Seconds 9 }
     if ($stage -in $custom) {
         $stamp = Select-String -LiteralPath $log -Pattern '^CUSTOM start=([0-9]+) '
         if (!$stamp) { throw "Missing construction start in $log" }

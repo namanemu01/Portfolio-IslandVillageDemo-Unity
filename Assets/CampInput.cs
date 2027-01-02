@@ -9,7 +9,8 @@ public sealed class CampInput : MonoBehaviour
     bool tracking, dragged;
     bool orbiting;
     float lastOrbitX;
-    bool pressedAxe, pressedBuild, pressedSite;
+    bool pressedAxe, pressedBuild, pressedSite, pressedRescue;
+    bool HitsRescue(Vector2 p) => camp.RescueButton.Contains(new Vector2(p.x,Screen.height-p.y)) && !HitsAxe(p);
     const float HoldSeconds = .5f;
     const int OrbitButton = 1; // Right mouse button. The wheel is reserved for zoom.
     float pressedAt;
@@ -156,6 +157,7 @@ public sealed class CampInput : MonoBehaviour
             pressedAxe = HitsAxe(point);
             pressedBuild = HitsBuild(point);
             pressedSite = HitsSite(point);
+            pressedRescue = HitsRescue(point);
         }
         if (!tracking) return;
         dragged |= (point-start).magnitude > Mathf.Max(6,Screen.height*.012f);
@@ -168,7 +170,7 @@ public sealed class CampInput : MonoBehaviour
             else camp.CloseHutMenu();
             return;
         }
-        if (!camp.Moving && !holdChecked && !dragged && !pressedAxe && !pressedBuild && !pressedSite &&
+        if (!camp.Moving && !holdChecked && !dragged && !pressedAxe && !pressedBuild && !pressedSite && !pressedRescue &&
             Time.unscaledTime-pressedAt>=HoldSeconds)
         {
             holdChecked = true;
@@ -189,6 +191,8 @@ public sealed class CampInput : MonoBehaviour
         if (!up) return;
         tracking = false;
         if (dragged || pressedAxe != HitsAxe(point)) return;
+        if (pressedRescue!=HitsRescue(point)) return;
+        if (pressedRescue) { camp.RescueAction(); return; }
         if (pressedBuild != HitsBuild(point) || pressedSite != HitsSite(point)) return;
         if (pressedSite) { camp.BeginSiteSelection(); return; }
         if (pressedBuild)

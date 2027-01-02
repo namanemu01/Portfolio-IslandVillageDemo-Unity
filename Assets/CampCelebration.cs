@@ -6,6 +6,8 @@ public sealed partial class Camp
     public int Celebrations { get; private set; }
     bool playAfterSave;
     float effectEnd;
+    Rect WorkerPanel => new Rect(8,40,housing.Population>2 ? 310 : 200,28);
+    Rect BedGainPanel => new Rect(WorkerPanel.xMax+6,40,100,28);
 
     Rect RoofLabel(float rise)
     {
@@ -16,7 +18,7 @@ public sealed partial class Camp
         {
             float left = p.x-44;
             top = Mathf.Max(42,top);
-            if (left < 318) top = Mathf.Max(72,top); // residents and bed counter
+            if (left < BedGainPanel.xMax+4) top = Mathf.Max(72,top);
             if ((Time.time < until && left < 212) ||
                 (VisibleGain.Length > 0 && left < 436 && left+88 > 210))
                 top = Mathf.Max(106,top);
@@ -101,7 +103,7 @@ public sealed partial class Camp
         float t = 1-remaining/1.5f;
         var old = GUI.color;
         GUI.color = Color.yellow;
-        GUI.Box(new Rect(214,40,100,28),"Beds  +1");
+        GUI.Box(BedGainPanel,"Beds  +1");
 
         float alpha = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.45f,1,t));
         for(int i=0;i<SparkCount;i++)

@@ -76,9 +76,8 @@ public sealed partial class Camp
         actor.position = Vector3.Lerp(Position(from),Position(to),(elapsed%StepMs)/(float)StepMs);
     }
 
-    bool ReleaseBuilder()
+    bool TryHouseExit(out Vector2Int exit)
     {
-        if (builder<0) return true; // Pre-B2 timer-only construction.
         var site = hut.Candidate(CurrentHutOrigin,hutTurns);
         bool Free(Vector2Int cell)
         {
@@ -88,7 +87,7 @@ public sealed partial class Camp
                     (residents[i].nextStepMs!=0 && residents[i].next==cell))) return false;
             return true;
         }
-        var exit = site.door;
+        exit = site.door;
         if (!Free(exit))
         {
             int best=int.MaxValue;
@@ -103,6 +102,13 @@ public sealed partial class Camp
             }
             if (best==int.MaxValue) return false;
         }
+        return true;
+    }
+
+    bool ReleaseBuilder()
+    {
+        if (builder<0) return true; // Pre-B2 timer-only construction.
+        if (!TryHouseExit(out var exit)) return false;
         residents[builder].cell=exit;
         workers[builder].position=Position(exit);
         workers[builder].gameObject.SetActive(true);
@@ -122,10 +128,22 @@ public sealed partial class Camp
 
     internal bool AdmitCompanion()
     {
-        if (!ready || dirty || housing.Admit(Companion,HousingRoster.FirstHut,0)!=HousingRoster.Admission.Assigned)
+        if (!ready || dirty || !HutComplete || !TryHouseExit(out var exit) ||
+            housing.Admit(Companion,HousingRoster.FirstHut,0)!=HousingRoster.Admission.Assigned)
             return false;
+        AddCompanion(new CampSnapshot.Resident { id=Companion, cell=exit });
         Commit();
         return true;
+    }
+
+    void AddCompanion(CampSnapshot.Resident person)
+    {
+        Array.Resize(ref workers,3);
+        Array.Resize(ref workerIds,3);
+        Array.Resize(ref residents,3);
+        workerIds[2]=Companion;
+        residents[2]=person;
+        workers[2]=Shape("Tourist 3",PrimitiveType.Capsule,Position(person.cell),Vector3.one*.5f,Paint("F27962"));
     }
 
     static HousingRoster ReadHousing(CampSnapshot data)
@@ -146,8 +164,9 @@ public sealed partial class Camp
     void Validate(CampSnapshot data, HarvestMap map)
     {
         // Validate both slots before choosing one, including duplicate beds and residents.
-        ReadHousing(data);
-        if (data.residents == null || data.residents.Length != workerIds.Length)
+        var roster=ReadHousing(data);
+        var ids=roster.CanWork(Companion) && !data.legacyRoster ? new[]{"R1","R2",Companion} : workerIds;
+        if (data.residents == null || data.residents.Length != ids.Length)
             throw new InvalidDataException("Resident count mismatch");
         var rules = HarvestRules.Restore(map, NowMs, data.harvest);
         var cells = new CampGrid();
@@ -156,7 +175,7 @@ public sealed partial class Camp
         {
             if (rules.Occupied(node.id)) cells.SetBlocked(new Vector2Int(node.x,node.z), true);
             var state = rules.Read(node.id);
-            if (state.job != 0 && Array.IndexOf(workerIds, state.worker) < 0)
+            if (state.job != 0 && Array.IndexOf(ids, state.worker) < 0)
                 throw new InvalidDataException("Unknown worker");
         }
         if (data.pendingCelebration && !data.hutComplete) throw new InvalidDataException("Premature completion");
@@ -191,7 +210,7 @@ public sealed partial class Camp
                 if (previous!=site.door) throw new InvalidDataException("Missing site entrance");
             }
         }
-        foreach (var id in workerIds)
+        foreach (var id in ids)
         {
             int index = Array.FindIndex(data.residents, r => r.id == id);
             if (index < 0) throw new InvalidDataException("Missing worker");
@@ -241,6 +260,16 @@ public sealed partial class Camp
                 builder = Array.IndexOf(workerIds,data.builderId);
                 builderPath = data.builderPath;
                 ReserveHut();
+                if (housing.CanWork(Companion))
+                {
+                    var person=Array.Find(data.residents,r=>r.id==Companion);
+                    if (data.legacyRoster)
+                    {
+                        if (!TryHouseExit(out var exit)) exit=hut.Candidate(CurrentHutOrigin,hutTurns).door;
+                        person=new CampSnapshot.Resident { id=Companion,cell=exit };
+                    }
+                    AddCompanion(person);
+                }
             }
             if (store.Recovered) saveStatus = "Recovered previous save";
             ready = true;

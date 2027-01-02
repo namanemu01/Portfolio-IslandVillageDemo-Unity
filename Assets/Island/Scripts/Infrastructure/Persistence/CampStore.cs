@@ -28,6 +28,7 @@ public sealed class CampSnapshot
     public bool hutComplete, pendingCelebration;
     public Resident[] residents;
     public HousingRoster.Resident[] roster;
+    [NonSerialized] public bool legacyRoster;
     public HarvestRules.Snapshot harvest;
 }
 
@@ -40,7 +41,8 @@ public sealed class CampStore
         public string payload, checksum;
     }
 
-    public const int Schema = 6, MapVersion = 3;
+    public const int Schema = 7, MapVersion = 3;
+    const int RosterSchema = 6;
     const int BuilderSchema = 5;
     const int CustomSiteSchema = 4;
     const int MovedHomeSchema = 3;
@@ -73,7 +75,8 @@ public sealed class CampStore
             state.hutStartedMs = 0;
             state.paidPlan = null;
         }
-        if (state.schemaVersion < Schema) state.roster=null;
+        if (state.schemaVersion < RosterSchema) state.roster=null;
+        state.legacyRoster = state.schemaVersion==RosterSchema;
         if (state.schemaVersion < BuilderSchema)
         {
             state.builderId = null;
@@ -93,10 +96,10 @@ public sealed class CampStore
                 throw new InvalidDataException("Invalid custom hut site");
             state.schemaVersion = Schema;
         }
-        else if (state.schemaVersion==BuilderSchema || state.schemaVersion==Schema)
+        else if (state.schemaVersion==BuilderSchema || state.legacyRoster || state.schemaVersion==Schema)
         {
             bool assigned = !string.IsNullOrEmpty(state.builderId);
-            if (state.schemaVersion==Schema && (state.roster==null || state.roster.Length!=3))
+            if (state.schemaVersion>=RosterSchema && (state.roster==null || state.roster.Length!=3))
                 throw new InvalidDataException("Missing housing roster");
             if ((state.schemaVersion==BuilderSchema && !assigned) ||
                 (assigned && (state.builderPath==null || state.builderPath.Length>80 ||
