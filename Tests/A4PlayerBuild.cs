@@ -7,8 +7,9 @@ public static class A4PlayerBuild
     public static void Run()
     {
         if (!Application.isBatchMode) throw new System.Exception("Build in a disposable copy");
-        var edition = System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-islandEditionB1") >= 0
-            ? "B1" : "A4";
+        var args = System.Environment.GetCommandLineArgs();
+        var edition = System.Array.IndexOf(args,"-islandEditionB2") >= 0 ? "B2" :
+            System.Array.IndexOf(args,"-islandEditionB1") >= 0 ? "B1" : "A4";
         PlayerSettings.companyName = "IslandVillage";
         PlayerSettings.productName = "IslandVillage-" + edition;
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;

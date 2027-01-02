@@ -8,7 +8,13 @@ public sealed partial class Camp : MonoBehaviour
     Transform[] trees;
     HarvestRules harvest;
     const int StepMs = 333;
-    static long NowMs() => System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    static long NowMs()
+    {
+#if CAMP_SAVE_PROBE
+        if (ProbeTime>0) return ProbeTime;
+#endif
+        return System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    }
     int selected = -1;
     readonly CampGrid grid = new CampGrid();
     readonly Transform[] workers = new Transform[2];
@@ -629,6 +635,7 @@ public sealed partial class Camp : MonoBehaviour
             var site = HutPreview();
             previewLabel = HutComplete ? $"Hut complete   Beds {Beds}" :
                 Building && HutStage==0 ? "Builder on the way" :
+                Building && Progress(hutStartedMs,NowMs(),hut.durationMs)==100 ? "Waiting for a free exit" :
                 Building ? $"Building {Progress(hutStartedMs,NowMs(),hut.durationMs)}%   Beds {Beds}" :
                 site == CampGrid.Site.Ready ? $"Build hut (-{hut.wood} wood)" : $"Default site   /   {site}";
             previewAt = Time.unscaledTime + .25f;

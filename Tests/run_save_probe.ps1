@@ -30,7 +30,7 @@ $combined = @('simultaneous','preview','restored','seedMove','readMove','readMov
     'returnHome','detour','detourDone','detourDone','pairMove','redispatch','pairDone','pairDone')
 $custom = @('customStart','customResume','customDone','customDone')
 $natural = @('naturalStart','naturalDone','naturalDone')
-$staff = @('busyBuild','staffStart','staffExit')
+$staff = @('seedOld','old2','old4','walkSite','walkResume','busyBuild','staffStart','staffExit')
 if ($ack -eq 'hud') { $stages = $natural + $stages + $staff + $custom + $combined }
 $stages += @('start','restart','restart')
 if ($ack -eq 'hud') { $stages = @('selection') + $stages + @('default-hud','default-quiet') }

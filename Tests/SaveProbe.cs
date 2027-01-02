@@ -5,6 +5,85 @@ using System.IO;
 // Only compiled in the disposable probe. Align deadlines without changing the system clock.
 public sealed partial class Camp
 {
+    public static long ProbeTime;
+    public const long WalkStart=2000000000000L;
+
+    public bool StartWalkProbe()
+    {
+        residents[0].cell=new Vector2Int(-4,-4);
+        residents[1].cell=new Vector2Int(-4,4);
+        Advance(NowMs());
+        return Wood==15 && StartHut() && BuilderInTransit && builderPath.Length>=2 && !dirty;
+    }
+
+    public bool ResumeWalkProbe()
+    {
+        if (!BuilderInTransit || Wood!=3 || builderPath.Length<2 || builder!=1 ||
+            hutStartedMs!=WalkStart+(builderPath.Length+1)*StepMs) return false;
+        var expected=Vector3.Lerp(Position(builderPath[0]),Position(builderPath[1]),166f/StepMs);
+        Debug.Log($"WALK_RESTORE worker={builder} at={workers[builder].position:F3} expected={expected:F3}");
+        if (Vector3.Distance(expected,workers[builder].position)>.001f || StartHut()) return false;
+        ProbeTime=hutStartedMs;
+        Advance(ProbeTime);
+        if (!BuilderInside || Beds!=2) return false;
+        var blocked=new System.Collections.Generic.HashSet<Vector2Int>();
+        foreach (var cell in hut.Plot.allPositionsWithin)
+        foreach (var step in new[]{Vector2Int.left,Vector2Int.right,Vector2Int.up,Vector2Int.down})
+            if (CanStand(cell+step)) blocked.Add(cell+step);
+        foreach (var cell in blocked) grid.SetBlocked(cell,true);
+        ProbeTime+=hut.durationMs;
+        Advance(ProbeTime);
+        Advance(ProbeTime+1);
+        if (!BuilderInside || Beds!=2 || HutComplete || PendingCelebration || StartHut()) return false;
+        grid.SetBlocked(hut.Door,false);
+        Advance(ProbeTime+2);
+        Advance(ProbeTime+3);
+        foreach (var cell in blocked) grid.SetBlocked(cell,false);
+        Debug.Log($"EXIT_RETRY blocked={blocked.Count} released={AtDoor} beds={Beds}");
+        return AtDoor && residents[1].cell==hut.Door && workers[1].gameObject.activeSelf &&
+            !HasBuilder && !dirty && Beds==3 && Wood==3;
+    }
+
+    [System.Serializable]
+    sealed class OldEnvelope { public string payload,checksum; }
+
+    // Make old-format fixtures without the v5 fields. Never open a personal save.
+    public bool MakeOldSites()
+    {
+        if (HasHut || Wood!=15 || !harvest.TrySpendWood(hut.wood)) return false;
+        residents[0].cell=new Vector2Int(-2,1);
+        residents[1].cell=new Vector2Int(-2,-1);
+        foreach (int version in new[]{2,4})
+        {
+            var data=new CampSnapshot {
+                schemaVersion=version,mapVersion=CampStore.MapVersion,revision=1,
+                savedAtMs=WalkStart,hutStartedMs=WalkStart-3000,paidPlan=JsonUtility.ToJson(hut),
+                residents=residents,harvest=harvest.Capture(),relocated=version==4,
+                hutOrigin=new Vector2Int(-1,-3),hutTurns=version==4 ? 1 : 0
+            };
+            var payload=JsonUtility.ToJson(data);
+            int start=payload.IndexOf(nameof(data.builderId),System.StringComparison.Ordinal);
+            int end=payload.IndexOf(version==2 ? nameof(data.hutComplete) : nameof(data.relocated),System.StringComparison.Ordinal);
+            var file=new OldEnvelope {payload=payload.Remove(start,end-start)};
+            using(var sha=System.Security.Cryptography.SHA256.Create())
+                file.checksum=System.Convert.ToBase64String(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(file.payload)));
+            var folder=Path.Combine(Application.persistentDataPath,"IslandVillage","Legacy"+version);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder,"camp-0.json"),JsonUtility.ToJson(file));
+        }
+        return true;
+    }
+
+    public bool ResumeOldSite(bool rotated)
+    {
+        if (!ready || !Building || HasBuilder || HutStage!=2 || Beds!=2 || Wood!=3 ||
+            relocated!=rotated || (rotated && !CheckRelocation()) || StartHut()) return false;
+        ProbeTime=WalkStart+8000;
+        Advance(ProbeTime,true);
+        Debug.Log($"LEGACY_SITE rotated={rotated} wood={Wood} beds={Beds}");
+        return HutComplete && PendingCelebration && !dirty && Wood==3 && Beds==3 && !HasBuilder;
+    }
+
     public bool ProbeMoveFailure()
     {
         var origin = new Vector2Int(-1,-3);
@@ -268,19 +347,28 @@ public sealed partial class Camp
 // Inject only into a disposable Windows build with a dedicated product name.
 public class SaveProbe : MonoBehaviour
 {
-    public static string Profile => System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-staff") >= 0
+    static string recoveryProfile;
+    public static string Profile => recoveryProfile ?? (System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-staff") >= 0
         ? "Staff" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-naturalSite") >= 0
         ? "NaturalSite" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-customSite") >= 0
         ? "CustomSite" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-defaultView") >= 0
         ? "DefaultView" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-combined") >= 0
-        ? "Combined" : "Player";
+        ? "Combined" : "Player");
 
     // Copy only on the first run of each scenario. Restarts must read their own writes.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void ForkProfile()
     {
         var args = System.Environment.GetCommandLineArgs();
-        if (!(Profile=="DefaultView" && System.Array.IndexOf(args,"hud")>=0) &&
+        switch (args[System.Array.IndexOf(args,"-probe")+1])
+        {
+            case "seedOld": recoveryProfile="SeedOld"; break;
+            case "old2": recoveryProfile="Legacy2"; Camp.ProbeTime=Camp.WalkStart; return;
+            case "old4": recoveryProfile="Legacy4"; Camp.ProbeTime=Camp.WalkStart; return;
+            case "walkSite": recoveryProfile="WalkSite"; Camp.ProbeTime=Camp.WalkStart; break;
+            case "walkResume": recoveryProfile="WalkSite"; Camp.ProbeTime=Camp.WalkStart+499; return;
+        }
+        if (recoveryProfile==null && !(Profile=="DefaultView" && System.Array.IndexOf(args,"hud")>=0) &&
             !(Profile=="Staff" && System.Array.IndexOf(args,"busyBuild")>=0) &&
             !(Profile=="CustomSite" && System.Array.IndexOf(args,"customStart")>=0) &&
             !(Profile=="Combined" && System.Array.IndexOf(args,"simultaneous")>=0)) return;
@@ -442,6 +530,10 @@ public class SaveProbe : MonoBehaviour
         }
         else if (stage == "verify") End(c.Wood == 15 && c.Stone == 4 && c.Grass == 1 &&
             !c.IsResourceActive("T7") && !c.IsResourceActive("S1") && !c.IsResourceActive("G1") && Idle());
+        else if (stage=="seedOld") End(Idle() && c.MakeOldSites());
+        else if (stage=="old2" || stage=="old4") End(c.ResumeOldSite(stage=="old4"));
+        else if (stage=="walkSite") End(Idle() && c.StartWalkProbe());
+        else if (stage=="walkResume") End(c.ResumeWalkProbe());
         else if (stage=="busyBuild")
         {
             Send("T8");
