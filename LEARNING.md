@@ -1,3 +1,6 @@
+## 2027-01-02 B2 半格读档与堵门（已介绍，未考核）
+Camp.OpenCamp → Advance → DrawBuilder。面试问：怎样验证读档后人物不会跳格？答：测试包把时钟固定在出发后 499 毫秒，每步 333 毫秒。检查角色已走完一步，并从第一格向第二格走了 166/333。再验证所有出口阻塞时反复结算不会多加床位，门口放开后才出门。可选查看 Tests/SaveProbe.cs 的 ResumeWalkProbe。
+
 ## 2027-01-02 B2 施工任务（已介绍，未考核）
 Camp.PlanBuilder → AssignBuilder → BeginConstruction，Advance 按时钟执行 DrawBuilder 和 ReleaseBuilder。面试问：为什么不能用角色是否可见判断空闲？答：工人进屋后隐藏但仍占用任务，派工要检查 builder 身份。只有完工找到出口并重新显示后才释放。可选看 SaveProbe 的 BuilderInside 断言。
 
