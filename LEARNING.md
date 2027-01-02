@@ -1,3 +1,6 @@
+## 2027-01-02 B1 试玩包隔离（已介绍，未考核）
+Tests/build_a4.ps1 -B1 → A4PlayerBuild.Run → PlayerSettings.productName；运行时 Camp.SaveDirectory 使用 Application.persistentDataPath。面试问：把同一个游戏复制到两个文件夹就能隔离存档吗？答：这个项目不能，Windows 下两个副本仍使用相同公司和产品名的持久化目录。B1 构建使用独立产品名，并检查 app.info。可选比较两个试玩包的 app.info。
+
 ## 2027-01-02 B1 资源边界（已介绍，未考核）
 Camp.Advance → HarvestRules.Finish → ShowMovePreview → PreviewNewHut。面试问：为什么测试时让玩家停在预览中等木材到账？答：重新拖动会触发一次额外检查，掩盖资源到账后界面没有刷新的错误。可选查看 naturalStart 中点击 Build 前对 PreviewStatus 的断言。
 

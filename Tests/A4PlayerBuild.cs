@@ -7,8 +7,10 @@ public static class A4PlayerBuild
     public static void Run()
     {
         if (!Application.isBatchMode) throw new System.Exception("Build in a disposable copy");
+        var edition = System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-islandEditionB1") >= 0
+            ? "B1" : "A4";
         PlayerSettings.companyName = "IslandVillage";
-        PlayerSettings.productName = "IslandVillage-A4";
+        PlayerSettings.productName = "IslandVillage-" + edition;
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth = 1280;
         PlayerSettings.defaultScreenHeight = 720;
@@ -20,6 +22,6 @@ public static class A4PlayerBuild
         var result = BuildPipeline.BuildPlayer(new[]{"Assets/A1_Camp.unity"}, "Player/IslandVillage.exe",
             BuildTarget.StandaloneWindows64, BuildOptions.None);
         if (result.summary.result != BuildResult.Succeeded) throw new System.Exception("Build failed");
-        Debug.Log("A4_PLAYER_OK " + result.summary.totalSize);
+        Debug.Log(edition + "_PLAYER_OK " + result.summary.totalSize);
     }
 }
