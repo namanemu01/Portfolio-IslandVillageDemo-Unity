@@ -9,7 +9,7 @@ public sealed class CampInput : MonoBehaviour
     bool tracking, dragged;
     bool orbiting;
     float lastOrbitX;
-    bool pressedAxe, pressedBuild;
+    bool pressedAxe, pressedBuild, pressedSite;
     const float HoldSeconds = .45f;
     float pressedAt;
     bool holdChecked;
@@ -48,6 +48,7 @@ public sealed class CampInput : MonoBehaviour
         else if (pressedControl==MoveControl.Rotate) camp.ShowMovePreview(camp.MoveOrigin,camp.MoveTurns+1);
     }
     bool HitsBuild(Vector2 p) => (camp.BuildButton.Contains(new Vector2(p.x, Screen.height-p.y)) || camp.Marker.Contains(new Vector2(p.x, Screen.height-p.y))) && !HitsAxe(p);
+    bool HitsSite(Vector2 p) => camp.ChooseSiteButton.Contains(new Vector2(p.x,Screen.height-p.y)) && !HitsAxe(p);
 
     public void Init(Camp owner, Camera cameraView, Transform root)
     {
@@ -150,10 +151,11 @@ public sealed class CampInput : MonoBehaviour
             }
             pressedAxe = HitsAxe(point);
             pressedBuild = HitsBuild(point);
+            pressedSite = HitsSite(point);
         }
         if (!tracking) return;
         dragged |= (point-start).magnitude > Mathf.Max(6,Screen.height*.012f);
-        if (!camp.Moving && !holdChecked && !dragged && !pressedAxe && !pressedBuild &&
+        if (!camp.Moving && !holdChecked && !dragged && !pressedAxe && !pressedBuild && !pressedSite &&
             Time.unscaledTime-pressedAt>=HoldSeconds)
         {
             holdChecked = true;
@@ -174,7 +176,8 @@ public sealed class CampInput : MonoBehaviour
         if (!up) return;
         tracking = false;
         if (dragged || pressedAxe != HitsAxe(point)) return;
-        if (pressedBuild != HitsBuild(point)) return;
+        if (pressedBuild != HitsBuild(point) || pressedSite != HitsSite(point)) return;
+        if (pressedSite) { camp.BeginSiteSelection(); return; }
         if (pressedBuild)
         {
             if (camp.PendingCelebration) camp.AcknowledgeHut();

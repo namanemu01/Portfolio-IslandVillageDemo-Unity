@@ -576,11 +576,13 @@ public sealed partial class Camp : MonoBehaviour
             var site = HutPreview();
             previewLabel = HutComplete ? $"Hut complete   Beds {Beds}" :
                 Building ? $"Building {Progress(hutStartedMs,NowMs(),hut.durationMs)}%   Beds {Beds}" :
-                site == CampGrid.Site.Ready ? $"Build hut (-{hut.wood} wood)" : $"Hut ({hut.wood} wood)   {site}";
+                site == CampGrid.Site.Ready ? $"Build hut (-{hut.wood} wood)" : $"Default site   /   {site}";
             previewAt = Time.unscaledTime + .25f;
         }
         DrawMovePreview();
-        GUI.Box(BuildButton, PendingCelebration ? "Hut ready!  Show +1 bed" : previewLabel);
+        GUI.Box(BuildButton, Moving ? "Drag to position hut" :
+            PendingCelebration ? "Hut ready!  Show +1 bed" : previewLabel);
+        if (!HasHut && !Moving) GUI.Box(ChooseSiteButton,"Choose site");
         DrawCelebration();
         if (selected >= 0) DrawTool(Axe);
     }

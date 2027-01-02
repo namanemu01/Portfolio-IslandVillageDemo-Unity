@@ -41,7 +41,7 @@ public sealed partial class Camp
         return !SavePending;
     }
 
-    public bool BuildCustom()
+    public bool PrepareCustom()
     {
         if (!ready || HasHut || Wood!=15) return false;
         // Keep the same paid plan but start construction on a different, rotated plot.
@@ -49,7 +49,7 @@ public sealed partial class Camp
         residents[1].cell=new Vector2Int(-2,-1);
         Advance(NowMs());
         if (StartHutAt(Vector2Int.zero,0) || Wood!=15 || HasHut) return false;
-        return StartHutAt(new Vector2Int(-1,-3),5) && CustomState(false);
+        return true;
     }
 
     public bool CustomState(bool complete)
@@ -441,11 +441,12 @@ public class SaveProbe : MonoBehaviour
             }
             End(framed && together && peak>.001f && peak<.25f && c.Celebrations==1 && !c.PendingCelebration);
         }
-        else if (stage == "preview" || stage=="seedMove")
+        else if (stage == "preview" || stage=="seedMove" || stage=="customStart")
         {
             if (stage=="seedMove" && !c.ProbeMoveFailure()) { End(false); yield break; }
             var controls=c.GetComponent<CampInput>();
             controls.enabled=false;
+            if (stage!="customStart")
             foreach (var state in new[]{CampGrid.Site.Ready,CampGrid.Site.NoAccess,CampGrid.Site.Blocked})
             {
                 if (!c.ProbeMove(state)) { End(false); yield break; }
@@ -469,6 +470,39 @@ public class SaveProbe : MonoBehaviour
                 Point(p,false,true);
             }
             var cameraPose=cam.transform.localToWorldMatrix;
+            if (stage=="customStart")
+            {
+                if (!Idle() || !c.PrepareCustom()) { End(false); yield break; }
+                void Drag(Vector3 target)
+                {
+                    Point(cam.WorldToScreenPoint(new Vector3(3,1,3)),true);
+                    Point(cam.WorldToScreenPoint(target));
+                    Point(cam.WorldToScreenPoint(target),false,true);
+                }
+                Click(c.ChooseSiteButton);
+                Drag(new Vector3(1,1,1));
+                if (!c.Moving || c.MoveOrigin!=Vector2Int.zero) { End(false); yield break; }
+                Click(c.ConfirmMoveButton);
+                if (!c.Moving || c.Wood!=15 || c.Building) { End(false); yield break; }
+                Click(c.CancelButton);
+                if (c.Moving || c.Wood!=15 || c.Building) { End(false); yield break; }
+                Click(c.ChooseSiteButton);
+                Drag(new Vector3(0,1,-2));
+                Click(c.RotateButton);
+                if (c.MoveOrigin!=new Vector2Int(-1,-3) || c.MoveTurns!=1 || c.Wood!=15 ||
+                    cam.transform.localToWorldMatrix!=cameraPose) { End(false); yield break; }
+                if (System.Array.IndexOf(args,"-captureHud")>=0)
+                {
+                    yield return new WaitForSecondsRealtime(.4f);
+                    yield return new WaitForEndOfFrame();
+                    var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes("custom-site.png",frame.EncodeToPNG());
+                    Destroy(frame);
+                }
+                Click(c.ConfirmMoveButton);
+                End(!c.Moving && c.CustomState(false));
+                yield break;
+            }
             Vector2 roof=cam.WorldToScreenPoint(new Vector3(3,1,3));
             Point(roof,true);
             Point(roof,false,true);
@@ -559,7 +593,6 @@ public class SaveProbe : MonoBehaviour
             End(c.TargetOf(1)=="T8" && c.TargetOf(0)=="T9" && !c.SavePending);
         }
         else if (stage=="pairDone") End(Idle() && c.PairSettled(2));
-        else if (stage=="customStart") End(Idle() && c.BuildCustom());
         else if (stage=="customResume") End(Idle() && c.CustomState(false));
         else if (stage=="customDone") End(Idle() && c.CustomState(true));
         else if (stage == "start")

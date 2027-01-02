@@ -16,11 +16,26 @@ public sealed partial class Camp
     public Rect RotateButton => MoveButton(-1);
     public Rect CancelButton => MoveButton(0);
     public Rect ConfirmMoveButton => MoveButton(1);
+    public Rect ChooseSiteButton => !HasHut && !Moving ?
+        new Rect(BuildButton.xMax+4,BuildButton.y,112,BuildButton.height) : Rect.zero;
+
+    public void BeginSiteSelection()
+    {
+        if (!ready || dirty || HasHut || Moving) return;
+        selected = -1;
+        ShowMovePreview(hut.Plot.min,0);
+    }
 
     public bool ConfirmMove()
     {
         // Residents may have stepped into the preview since the last drag.
         if (!Moving || ShowMovePreview(MoveOrigin,MoveTurns)!=CampGrid.Site.Ready) return false;
+        if (!HasHut)
+        {
+            if (!StartHutAt(MoveOrigin,MoveTurns)) return false;
+            HideMovePreview();
+            return true;
+        }
         if (CurrentHutOrigin!=MoveOrigin || hutTurns!=MoveTurns)
         {
             var previous = (relocated,hutOrigin,hutTurns);
@@ -58,8 +73,8 @@ public sealed partial class Camp
 
     public CampGrid.Site ShowMovePreview(Vector2Int origin, int turns)
     {
-        var result = PreviewHutMove(origin,turns);
-        if (!ready || !HutComplete || dirty)
+        var result = HasHut ? PreviewHutMove(origin,turns) : PreviewNewHut(origin,turns);
+        if (!ready || Building || dirty)
         {
             HideMovePreview();
             return result;
@@ -144,13 +159,18 @@ public sealed partial class Camp
             PreviewLine(door+new Vector2(-7,7),door+new Vector2(7,-7),color);
         }
         GUI.color = saved;
-        GUI.Box(new Rect(Screen.width/2f-112,Screen.height-86,224,28),
-            valid ? "Move preview   /   Clear" : moveResult==CampGrid.Site.NoAccess ?
-            "Keep doors and jobs accessible" : "Site blocked");
+        string label = moveResult switch {
+            CampGrid.Site.Ready => HasHut ? "Move preview   /   Clear" : $"Build hut   /   -{hut.wood} wood",
+            CampGrid.Site.NeedWood => $"Need {hut.wood-Wood} more wood",
+            CampGrid.Site.NoAccess => "Keep doors and jobs accessible",
+            _ => "Site blocked"
+        };
+        GUI.Box(new Rect(Screen.width/2f-112,Screen.height-86,224,28),label);
         GUI.Box(RotateButton,"Rotate 90°");
         GUI.Box(CancelButton,"Cancel");
-        GUI.enabled = valid;
-        GUI.Box(ConfirmMoveButton,"Confirm");
-        GUI.enabled = true;
+        bool enabledBefore = GUI.enabled;
+        GUI.enabled = enabledBefore && valid;
+        GUI.Box(ConfirmMoveButton,HasHut ? "Confirm" : "Build");
+        GUI.enabled = enabledBefore;
     }
 }

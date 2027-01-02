@@ -1,3 +1,6 @@
+## 2027-01-02 B1 选址交互（已介绍，未考核）
+CampInput.Pointer → BeginSiteSelection → ShowMovePreview，点击 Build 后 ConfirmMove → StartHutAt → BeginConstruction。面试问：为什么拖动和旋转不扣木材？答：试摆只更新候选地块与预览模型，允许取消；确认时再校验、扣料并保存。可选看 SaveProbe 的 customStart 如何断言取消后仍有 15 木材。
+
 ## 2027-01-02 B1 施工恢复（已介绍，未考核）
 Camp.StartHutAt → PreviewNewHut → BeginConstruction → Commit，重开后 OpenCamp → ReserveHut → ShowConstruction。面试问：为什么保存开工时间，而非只保存模型阶段？答：阶段丢失了阶段内进度。用开工时间与工期重新计算进度，离线也能正确完工，读档无需再次扣料。可选看 run_save_probe.ps1 如何核对四次启动的时间戳。
 

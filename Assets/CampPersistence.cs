@@ -167,6 +167,7 @@ public sealed partial class Camp
     void Advance(long now, bool resumed = false)
     {
         bool changed = false;
+        bool stepped = false;
         if (Building && Progress(hutStartedMs,now,hut.durationMs) == 100)
         {
             HutComplete = true;
@@ -208,6 +209,7 @@ public sealed partial class Camp
             else
             {
                 resident.cell = resident.next;
+                stepped = true;
                 resident.nextStepMs = 0;
                 var path = grid.Route(resident.cell, Cell(trees[target]));
                 if (path == null)
@@ -241,5 +243,6 @@ public sealed partial class Camp
         }
         ShowConstruction(now);
         if (changed) Commit();
+        if (Moving && (stepped || changed || dirty)) ShowMovePreview(MoveOrigin,MoveTurns);
     }
 }
