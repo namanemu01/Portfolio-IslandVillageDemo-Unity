@@ -1,3 +1,6 @@
+## 2027-01-02 B1 施工恢复（已介绍，未考核）
+Camp.StartHutAt → PreviewNewHut → BeginConstruction → Commit，重开后 OpenCamp → ReserveHut → ShowConstruction。面试问：为什么保存开工时间，而非只保存模型阶段？答：阶段丢失了阶段内进度。用开工时间与工期重新计算进度，离线也能正确完工，读档无需再次扣料。可选看 run_save_probe.ps1 如何核对四次启动的时间戳。
+
 ## 2027-01-02 B1 双工人回归（已介绍，未考核）
 SaveProbe.ProbeDetour(true) → Camp.ConfirmMove → PreviewHutMove → CampGrid.Route。面试问：为什么专门让第二名工人无路可走？答：如果循环检查完第一人就提前返回成功，单人测试发现不了。先让第一人的路线畅通，截断第二人的路线，再恢复通路验证两张工单分别结算。可选看 PairSettled 如何用每棵树的采集次数排除一人重复领奖、另一人漏奖。
 

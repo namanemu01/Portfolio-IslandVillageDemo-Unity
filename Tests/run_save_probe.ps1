@@ -28,7 +28,8 @@ $ack = if ($Hud -or $VisibleHud) { 'hud' } else { 'ack' }
 $stages = @('walk','four','five','read','read','gather','verify')
 $combined = @('simultaneous','preview','restored','seedMove','readMove','readMove',
     'returnHome','detour','detourDone','detourDone','pairMove','redispatch','pairDone','pairDone')
-if ($ack -eq 'hud') { $stages += $combined }
+$custom = @('customStart','customResume','customDone','customDone')
+if ($ack -eq 'hud') { $stages += $custom + $combined }
 $stages += @('start','restart','restart')
 if ($ack -eq 'hud') { $stages = @('selection') + $stages + @('default-hud','default-quiet') }
 foreach ($case in ($stages + @($ack,'quiet'))) {
@@ -40,10 +41,19 @@ foreach ($case in ($stages + @($ack,'quiet'))) {
     if ($VisibleHud -and $render) { $mode += ' -captureHud' }
     if ($case -like 'default-*') { $mode += ' -defaultView' }
     if ($stage -in $combined) { $mode += ' -combined' }
+    if ($stage -in $custom) { $mode += ' -customSite' }
     Invoke-CampProbeProcess "$project/Player/Probe.exe" "$mode -force-d3d11 -probe $stage -logFile `"$log`"" 60
     $line = Select-String -LiteralPath $log -Pattern "^PROBE $stage .*ok=True"
     if (!$line) { throw "Missing result in $log" }
     Write-Output $line.Line
+    if ($stage -in $custom) {
+        $stamp = Select-String -LiteralPath $log -Pattern '^CUSTOM start=([0-9]+) '
+        if (!$stamp) { throw "Missing construction start in $log" }
+        $value = $stamp.Matches[0].Groups[1].Value
+        if ($stage -eq 'customStart') { $started = $value }
+        if ($value -ne $started) { throw "Construction clock changed in $log" }
+    }
+    if ($stage -eq 'customResume') { Start-Sleep -Seconds 10 }
     if ($stage -eq 'start') { Start-Sleep -Seconds 7 }
     if ($stage -eq 'walk') { Start-Sleep -Seconds 4 }
     if ($stage -in 'detour','pairMove') { Start-Sleep -Seconds 7 }

@@ -41,6 +41,26 @@ public sealed partial class Camp
         return !SavePending;
     }
 
+    public bool BuildCustom()
+    {
+        if (!ready || HasHut || Wood!=15) return false;
+        // Keep the same paid plan but start construction on a different, rotated plot.
+        residents[0].cell=new Vector2Int(-2,1);
+        residents[1].cell=new Vector2Int(-2,-1);
+        Advance(NowMs());
+        if (StartHutAt(Vector2Int.zero,0) || Wood!=15 || HasHut) return false;
+        return StartHutAt(new Vector2Int(-1,-3),5) && CustomState(false);
+    }
+
+    public bool CustomState(bool complete)
+    {
+        Debug.Log($"CUSTOM start={hutStartedMs} turns={hutTurns} origin={CurrentHutOrigin} stage={HutStage}");
+        return CheckRelocation() && !StartHutAt(hut.Plot.min,0) && !StartHut() &&
+            HutComplete==complete && Building!=complete && PendingCelebration==complete &&
+            (complete ? HutStage==5 : HutStage>=1 && HutStage<5) && Celebrations==0 &&
+            Beds==(complete ? 3 : 2) && Wood==3 && Stone==4 && Grass==1;
+    }
+
     public bool ReturnHome(int wood=6)
     {
         if (!CheckRelocation()) return false;
@@ -204,7 +224,8 @@ public sealed partial class Camp
 // Inject only into a disposable Windows build with a dedicated product name.
 public class SaveProbe : MonoBehaviour
 {
-    public static string Profile => System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-defaultView") >= 0
+    public static string Profile => System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-customSite") >= 0
+        ? "CustomSite" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-defaultView") >= 0
         ? "DefaultView" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-combined") >= 0
         ? "Combined" : "Player";
 
@@ -214,6 +235,7 @@ public class SaveProbe : MonoBehaviour
     {
         var args = System.Environment.GetCommandLineArgs();
         if (!(Profile=="DefaultView" && System.Array.IndexOf(args,"hud")>=0) &&
+            !(Profile=="CustomSite" && System.Array.IndexOf(args,"customStart")>=0) &&
             !(Profile=="Combined" && System.Array.IndexOf(args,"simultaneous")>=0)) return;
         var root = Path.Combine(Application.persistentDataPath,"IslandVillage");
         var destination = Path.Combine(root,Profile);
@@ -537,6 +559,9 @@ public class SaveProbe : MonoBehaviour
             End(c.TargetOf(1)=="T8" && c.TargetOf(0)=="T9" && !c.SavePending);
         }
         else if (stage=="pairDone") End(Idle() && c.PairSettled(2));
+        else if (stage=="customStart") End(Idle() && c.BuildCustom());
+        else if (stage=="customResume") End(Idle() && c.CustomState(false));
+        else if (stage=="customDone") End(Idle() && c.CustomState(true));
         else if (stage == "start")
         {
             var dir = System.IO.Path.Combine(Application.persistentDataPath,"IslandVillage","Player");

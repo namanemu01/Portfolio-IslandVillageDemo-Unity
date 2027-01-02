@@ -36,7 +36,8 @@ public sealed class CampStore
         public string payload, checksum;
     }
 
-    public const int Schema = 3, MapVersion = 3;
+    public const int Schema = 4, MapVersion = 3;
+    const int MovedHomeSchema = 3;
     const int FixedHutSchema = 2;
     readonly string directory;
     int current = -1;
@@ -73,9 +74,13 @@ public sealed class CampStore
             state.hutTurns = 0;
             state.schemaVersion = Schema;
         }
-        else if (state.schemaVersion == Schema && (!state.relocated || !state.hutComplete ||
-            state.hutTurns<0 || state.hutTurns>3))
-            throw new InvalidDataException("Invalid relocated hut");
+        else if (state.schemaVersion == MovedHomeSchema || state.schemaVersion == Schema)
+        {
+            if (!state.relocated || state.hutStartedMs<=0 || state.hutTurns<0 || state.hutTurns>3 ||
+                (state.schemaVersion==MovedHomeSchema && !state.hutComplete))
+                throw new InvalidDataException("Invalid custom hut site");
+            state.schemaVersion = Schema;
+        }
         if (state.schemaVersion == Schema && state.mapVersion == 1)
         {
             // The old permanent obstacle at (1,1) becomes S1. No resident can occupy it.
@@ -139,8 +144,8 @@ public sealed class CampStore
     public void Save(CampSnapshot state)
     {
         if (!writable) throw new InvalidOperationException("Load a compatible save before writing");
-        // Older players must refuse moved homes, but can still read unmoved saves.
-        state.schemaVersion = state.relocated ? Schema : FixedHutSchema;
+        // v3 assumes a custom pose always belongs to a finished home.
+        state.schemaVersion = !state.relocated ? FixedHutSchema : state.hutComplete ? MovedHomeSchema : Schema;
         state.mapVersion = MapVersion;
         state.revision = checked(revision + 1);
         var payload = JsonUtility.ToJson(state);

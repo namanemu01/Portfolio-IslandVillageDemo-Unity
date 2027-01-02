@@ -134,6 +134,27 @@ public sealed partial class Camp : MonoBehaviour
             residents[i].cell = positions[i];
             workers[i].position = Position(positions[i]);
         }
+        return BeginConstruction();
+    }
+
+    public CampGrid.Site PreviewNewHut(Vector2Int origin,int turns)
+    {
+        if (!ready || dirty || HasHut) return CampGrid.Site.Blocked;
+        var result = CheckSite(origin,turns,-1);
+        return result==CampGrid.Site.Ready && Wood<hut.wood ? CampGrid.Site.NeedWood : result;
+    }
+
+    public bool StartHutAt(Vector2Int origin,int turns)
+    {
+        if (PreviewNewHut(origin,turns)!=CampGrid.Site.Ready || !harvest.TrySpendWood(hut.wood)) return false;
+        hutOrigin = origin;
+        hutTurns = (turns%4+4)%4;
+        relocated = origin!=hut.Plot.min || hutTurns!=0;
+        return BeginConstruction();
+    }
+
+    bool BeginConstruction()
+    {
         hutStartedMs = NowMs();
         ReserveHut();
         Commit();
@@ -188,11 +209,16 @@ public sealed partial class Camp : MonoBehaviour
     public CampGrid.Site PreviewHutMove(Vector2Int origin, int quarterTurns)
     {
         if (!ready || dirty || !HutComplete) return CampGrid.Site.Blocked;
+        return CheckSite(origin,quarterTurns,0);
+    }
+
+    CampGrid.Site CheckSite(Vector2Int origin,int quarterTurns,int movingIndex)
+    {
         var candidate = hut.Candidate(origin,quarterTurns);
         if (CoversMat(candidate)) return CampGrid.Site.Blocked;
         foreach (var r in residents)
             if (r.nextStepMs!=0 && candidate.plot.Contains(r.next)) return CampGrid.Site.Blocked;
-        var result = grid.PreviewPlacement(candidate,System.Array.ConvertAll(residents,r=>r.cell),0,out var future);
+        var result = grid.PreviewPlacement(candidate,System.Array.ConvertAll(residents,r=>r.cell),movingIndex,out var future);
         if (result!=CampGrid.Site.Ready) return result;
         // A step already in progress finishes before Advance can reroute the worker.
         for (int i=0;i<residents.Length;i++)

@@ -142,10 +142,24 @@ static class SaveCases
             home.hutOrigin=new Vector2Int(-1,-3);
             home.hutTurns=turn;
             placements.Save(home);
+            Require(home.schemaVersion==3);
             home=placements.Load(Validate);
             Require(home.relocated && home.hutTurns==turn && home.hutOrigin==new Vector2Int(-1,-3)
                 && home.paidPlan==fixedHome.paidPlan);
         }
+        home.hutComplete=false;
+        home.schemaVersion=3;
+        home.revision=99;
+        Slot(JsonUtility.ToJson(home),1);
+        home=placements.Load(Validate);
+        Require(placements.Recovered && home.hutComplete && home.revision<99);
+        home.hutComplete=false;
+        placements.Save(home);
+        Require(home.schemaVersion==4);
+        var underway=placements.Load(Validate);
+        Require(!underway.hutComplete && underway.relocated && underway.hutOrigin==home.hutOrigin &&
+            underway.hutTurns==home.hutTurns && underway.hutStartedMs==home.hutStartedMs);
+        Debug.Log("B1 SAVE custom construction v4 and incomplete v3 rejection OK");
         Debug.Log("B1 SAVE fixed A4, invalid turn fallback and four rotations OK");
 
         // Simulate an intact newer version alongside an older readable backup.
