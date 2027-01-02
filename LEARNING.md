@@ -1,3 +1,6 @@
+## 2027-01-02 B1 资源边界（已介绍，未考核）
+Camp.Advance → HarvestRules.Finish → ShowMovePreview → PreviewNewHut。面试问：为什么测试时让玩家停在预览中等木材到账？答：重新拖动会触发一次额外检查，掩盖资源到账后界面没有刷新的错误。可选查看 naturalStart 中点击 Build 前对 PreviewStatus 的断言。
+
 ## 2027-01-02 B1 选址交互（已介绍，未考核）
 CampInput.Pointer → BeginSiteSelection → ShowMovePreview，点击 Build 后 ConfirmMove → StartHutAt → BeginConstruction。面试问：为什么拖动和旋转不扣木材？答：试摆只更新候选地块与预览模型，允许取消；确认时再校验、扣料并保存。可选看 SaveProbe 的 customStart 如何断言取消后仍有 15 木材。
 

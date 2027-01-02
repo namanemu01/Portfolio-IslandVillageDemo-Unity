@@ -41,6 +41,20 @@ public sealed partial class Camp
         return !SavePending;
     }
 
+    public CampGrid.Site PreviewStatus => moveResult;
+
+    public bool NaturalHouse(bool complete)
+    {
+        var origin=new Vector2Int(0,-4);
+        if (!ready || Moving || dirty || Wood!=0 || Beds!=(complete ? 3 : 2) ||
+            HutComplete!=complete || Building==complete || PendingCelebration!=complete ||
+            CurrentHutOrigin!=origin || hutTurns!=2 || !CanStand(new Vector2Int(1,-1)) ||
+            harvest.Read("T7").cuts!=4 || !IsResourceActive("T7") || Celebrations!=0) return false;
+        foreach (var cell in hut.Candidate(origin,2).plot.allPositionsWithin)
+            if (CanStand(cell)) return false;
+        return true;
+    }
+
     public bool PrepareCustom()
     {
         if (!ready || HasHut || Wood!=15) return false;
@@ -224,7 +238,8 @@ public sealed partial class Camp
 // Inject only into a disposable Windows build with a dedicated product name.
 public class SaveProbe : MonoBehaviour
 {
-    public static string Profile => System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-customSite") >= 0
+    public static string Profile => System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-naturalSite") >= 0
+        ? "NaturalSite" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-customSite") >= 0
         ? "CustomSite" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-defaultView") >= 0
         ? "DefaultView" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-combined") >= 0
         ? "Combined" : "Player";
@@ -441,12 +456,13 @@ public class SaveProbe : MonoBehaviour
             }
             End(framed && together && peak>.001f && peak<.25f && c.Celebrations==1 && !c.PendingCelebration);
         }
-        else if (stage == "preview" || stage=="seedMove" || stage=="customStart")
+        else if (stage=="naturalDone") End(Idle() && c.NaturalHouse(true));
+        else if (stage == "preview" || stage=="seedMove" || stage=="customStart" || stage=="naturalStart")
         {
             if (stage=="seedMove" && !c.ProbeMoveFailure()) { End(false); yield break; }
             var controls=c.GetComponent<CampInput>();
             controls.enabled=false;
-            if (stage!="customStart")
+            if (stage=="preview" || stage=="seedMove")
             foreach (var state in new[]{CampGrid.Site.Ready,CampGrid.Site.NoAccess,CampGrid.Site.Blocked})
             {
                 if (!c.ProbeMove(state)) { End(false); yield break; }
@@ -470,6 +486,54 @@ public class SaveProbe : MonoBehaviour
                 Point(p,false,true);
             }
             var cameraPose=cam.transform.localToWorldMatrix;
+            if (stage=="naturalStart")
+            {
+                // Fresh profile. Use real worker movement and wait for actual harvest deadlines.
+                for (int cut=0;cut<4;cut++)
+                {
+                    if (!Idle() || c.Wood!=3*cut) { End(false); yield break; }
+                    Physics.SyncTransforms();
+                    Vector2 tree=cam.WorldToScreenPoint(c.PickPoint("T7"));
+                    Point(tree,true);
+                    Point(tree,false,true);
+                    Click(c.Axe);
+                    if (Idle()) { End(false); yield break; }
+                    if (cut==3) break;
+                    while (!Idle()) yield return null;
+                }
+                Click(c.ChooseSiteButton);
+                Point(cam.WorldToScreenPoint(new Vector3(3,1,3)),true);
+                Vector2 destinationCell=cam.WorldToScreenPoint(new Vector3(1,1,-3));
+                Point(destinationCell);
+                Point(destinationCell,false,true);
+                Click(c.RotateButton);
+                Click(c.RotateButton);
+                Click(c.ConfirmMoveButton);
+                bool shortage=c.Moving && !c.Building && c.Wood==9 && c.MoveTurns==2 &&
+                    c.MoveOrigin==new Vector2Int(0,-4) && c.PreviewStatus==CampGrid.Site.NeedWood;
+                Debug.Log($"NATURAL shortage={shortage} origin={c.MoveOrigin} status={c.PreviewStatus} wood={c.Wood}");
+                if (!shortage) { End(false); yield break; }
+                bool captureSite=System.Array.IndexOf(args,"-captureHud")>=0;
+                void FrameSite(string name)
+                {
+                    if (!captureSite) return;
+                    var shot=ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(name+".png",shot.EncodeToPNG());
+                    Destroy(shot);
+                }
+                yield return new WaitForEndOfFrame();
+                FrameSite("site-short");
+                while (!Idle()) yield return null;
+                yield return new WaitForEndOfFrame();
+                FrameSite("site-ready");
+                Debug.Log($"NATURAL live={c.PreviewStatus} wood={c.Wood} default={c.HutPreview()}");
+                if (!c.Moving || c.Wood!=12 || c.PreviewStatus!=CampGrid.Site.Ready ||
+                    c.HutPreview()!=CampGrid.Site.Blocked || cam.transform.localToWorldMatrix!=cameraPose)
+                { End(false); yield break; }
+                Click(c.ConfirmMoveButton);
+                End(c.NaturalHouse(false));
+                yield break;
+            }
             if (stage=="customStart")
             {
                 if (!Idle() || !c.PrepareCustom()) { End(false); yield break; }
