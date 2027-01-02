@@ -22,7 +22,7 @@ public sealed class CampInput : MonoBehaviour
     {
         p.y = Screen.height-p.y;
         if (camp.HutMenu && camp.MoveOption.Contains(p)) return MoveControl.Confirm;
-        if (camp.RotateButton.Contains(p)) return MoveControl.Rotate;
+        if (camp.Moving && camp.RotateButton.Contains(p)) return MoveControl.Rotate;
         if (camp.CancelButton.Contains(p)) return MoveControl.Cancel;
         if (camp.ConfirmMoveButton.Contains(p)) return MoveControl.Confirm;
         return MoveControl.Map;
@@ -145,6 +145,8 @@ public sealed class CampInput : MonoBehaviour
             start = previous = point;
             pressedAt = Time.unscaledTime;
             holdChecked = false;
+            // A map press dismisses the menu and starts the same pan/hold gesture.
+            if (camp.HutMenu && ControlAt(point)==MoveControl.Map) camp.CloseHutMenu();
             if (camp.Moving || camp.HutMenu)
             {
                 pressedControl = ControlAt(point);
