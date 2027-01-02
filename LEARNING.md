@@ -1,3 +1,6 @@
+## 2027-01-02 B1 操作细化（已介绍，未考核）
+CampInput.Update → Orbit 读取右键；Camp.DrawChopTimers → ChopRemaining 读取任务抵达时间与工时；ConfirmHutMenu 和 BeginMove 共用 BeginHutPreview。面试问：进度条为什么不用自己的计时器？答：直接读取任务剩余时间，赶路不会提前倒数，重开游戏或掉帧时也能与实际结算同步。可选对照 Tests/SaveProbe.cs 的 CHOP 记录。
+
 ## 2027-01-02 B1 试玩包隔离（已介绍，未考核）
 Tests/build_a4.ps1 -B1 → A4PlayerBuild.Run → PlayerSettings.productName；运行时 Camp.SaveDirectory 使用 Application.persistentDataPath。面试问：把同一个游戏复制到两个文件夹就能隔离存档吗？答：这个项目不能，Windows 下两个副本仍使用相同公司和产品名的持久化目录。B1 构建使用独立产品名，并检查 app.info。可选比较两个试玩包的 app.info。
 
