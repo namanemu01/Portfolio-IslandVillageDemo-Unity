@@ -42,6 +42,8 @@ public sealed partial class Camp
     }
 
     public CampGrid.Site PreviewStatus => moveResult;
+    public bool HasBuilder => builder>=0;
+    public bool AtDoor => builder<0 && System.Array.Exists(residents,r=>r.cell==hut.Candidate(CurrentHutOrigin,hutTurns).door);
     public float T7Remaining => ChopRemaining(System.Array.IndexOf(resourceIds,"T7"),NowMs());
 
     public bool NaturalHouse(bool complete)
@@ -72,7 +74,8 @@ public sealed partial class Camp
         Debug.Log($"CUSTOM start={hutStartedMs} turns={hutTurns} origin={CurrentHutOrigin} stage={HutStage}");
         return CheckRelocation() && !StartHutAt(hut.Plot.min,0) && !StartHut() &&
             HutComplete==complete && Building!=complete && PendingCelebration==complete &&
-            (complete ? HutStage==5 : HutStage>=1 && HutStage<5) && Celebrations==0 &&
+            (complete ? HutStage==5 && builder<0 : builder>=0 && HutStage<5 &&
+                workers[builder].gameObject.activeSelf==(HutStage==0) && hutModel.gameObject.activeSelf==(HutStage!=0)) && Celebrations==0 &&
             Beds==(complete ? 3 : 2) && Wood==3 && Stone==4 && Grass==1;
     }
 
@@ -191,6 +194,32 @@ public sealed partial class Camp
         Debug.Log($"MOVE checked=324 allowed={allowed} routeSteps={route.Count}");
     }
 
+    public bool BusyBuildRejected()
+    {
+        if (Wood!=15 || TargetOf(0)==null || TargetOf(1)==null) return false;
+        var site=hut.Plot.min;
+        return !StartHut() && !StartHutAt(site,0) && !HasHut && builder<0 &&
+            Wood==15 && !dirty && CanStand(site);
+    }
+
+    public bool BuilderInTransit => builder>=0 && HutStage==0 && !hutModel.gameObject.activeSelf &&
+        workers[builder].gameObject.activeSelf && TargetOf(builder)==null && builderPath.Length>0;
+    public bool BuilderInside => builder>=0 && HutStage>0 && !workers[builder].gameObject.activeSelf &&
+        TargetOf(builder)==null && hutModel.gameObject.activeSelf;
+
+    public bool BuilderReleased(bool obstructed)
+    {
+        var door=hut.Door;
+        int index=builder;
+        if (!BuilderInside || index<0) return false;
+        if (obstructed) residents[1-index].cell=door;
+        Advance(hutStartedMs+hut.durationMs);
+        var exit=residents[index].cell;
+        Debug.Log($"BUILDER released={index} occupied={obstructed} exit={exit} door={door}");
+        return builder<0 && workers[index].gameObject.activeSelf && workers[index].position==Position(exit) &&
+            HutComplete && Beds==3 && CanStand(exit) && (exit!=door)==obstructed && !dirty;
+    }
+
     public void AlignCompletion(string id)
     {
         var work = harvest.Read(id);
@@ -239,7 +268,8 @@ public sealed partial class Camp
 // Inject only into a disposable Windows build with a dedicated product name.
 public class SaveProbe : MonoBehaviour
 {
-    public static string Profile => System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-naturalSite") >= 0
+    public static string Profile => System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-staff") >= 0
+        ? "Staff" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-naturalSite") >= 0
         ? "NaturalSite" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-customSite") >= 0
         ? "CustomSite" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-defaultView") >= 0
         ? "DefaultView" : System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-combined") >= 0
@@ -251,6 +281,7 @@ public class SaveProbe : MonoBehaviour
     {
         var args = System.Environment.GetCommandLineArgs();
         if (!(Profile=="DefaultView" && System.Array.IndexOf(args,"hud")>=0) &&
+            !(Profile=="Staff" && System.Array.IndexOf(args,"busyBuild")>=0) &&
             !(Profile=="CustomSite" && System.Array.IndexOf(args,"customStart")>=0) &&
             !(Profile=="Combined" && System.Array.IndexOf(args,"simultaneous")>=0)) return;
         var root = Path.Combine(Application.persistentDataPath,"IslandVillage");
@@ -270,7 +301,7 @@ public class SaveProbe : MonoBehaviour
         var cam = c.GetComponentInChildren<Camera>();
         var args = System.Environment.GetCommandLineArgs();
         var stage = args[System.Array.IndexOf(args, "-probe") + 1];
-        bool Idle() => c.TargetOf(0) == null && c.TargetOf(1) == null;
+        bool Idle() => !c.HasBuilder && c.TargetOf(0) == null && c.TargetOf(1) == null;
         void Send(string id = "T7")
         {
             Physics.SyncTransforms();
@@ -411,17 +442,46 @@ public class SaveProbe : MonoBehaviour
         }
         else if (stage == "verify") End(c.Wood == 15 && c.Stone == 4 && c.Grass == 1 &&
             !c.IsResourceActive("T7") && !c.IsResourceActive("S1") && !c.IsResourceActive("G1") && Idle());
+        else if (stage=="busyBuild")
+        {
+            Send("T8");
+            Send("T9");
+            End(c.BusyBuildRejected());
+        }
+        else if (stage=="staffStart")
+        {
+            c.GetComponent<CampInput>().enabled=false;
+            void BuilderFrame(string name)
+            {
+                if (System.Array.IndexOf(args,"-captureHud")<0) return;
+                var shot=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes("builder-"+name+".png",shot.EncodeToPNG());
+                Destroy(shot);
+            }
+            if (!Idle() || !c.StartHut() || !c.BuilderInTransit) { End(false); yield break; }
+            yield return new WaitForSecondsRealtime(.25f);
+            yield return new WaitForEndOfFrame();
+            if (!c.BuilderInTransit || Idle()) { End(false); yield break; }
+            BuilderFrame("approach");
+            while (c.HutStage==0) yield return null;
+            yield return new WaitForSecondsRealtime(.35f);
+            yield return new WaitForEndOfFrame();
+            BuilderFrame("inside");
+            End(c.BuilderInside && c.Wood==9 && c.Beds==2);
+        }
+        else if (stage=="staffExit") End(c.BuilderReleased(true) && c.Wood==9);
         else if (stage == "simultaneous")
         {
             // Keep real wheel events from changing the baseline during a visible probe.
             c.GetComponent<CampInput>().enabled=false;
-            if (!c.StartHut()) { End(false); yield break; }
+            if (!c.StartHut() || !c.BuilderInTransit) { End(false); yield break; }
             Send("T8");
+            if (!c.BuilderInTransit) { End(false); yield break; }
             c.AlignCompletion("T8");
             float deadline = Time.realtimeSinceStartup+12;
             while (c.Wood==3 && !c.HutComplete && Time.realtimeSinceStartup<deadline)
                 yield return new WaitForEndOfFrame();
-            bool together = c.HutComplete && c.Celebrations==1 && c.Wood==6 &&
+            bool together = c.HutComplete && c.AtDoor && c.Celebrations==1 && c.Wood==6 &&
                 c.VisibleGain=="Wood +3" && c.Beds==3 && Idle() && !c.SavePending;
             float peak=0;
             var buffer=new float[1024];
@@ -692,8 +752,8 @@ public class SaveProbe : MonoBehaviour
             End(c.TargetOf(1)=="T8" && c.TargetOf(0)=="T9" && !c.SavePending);
         }
         else if (stage=="pairDone") End(Idle() && c.PairSettled(2));
-        else if (stage=="customResume") End(Idle() && c.CustomState(false));
-        else if (stage=="customDone") End(Idle() && c.CustomState(true));
+        else if (stage=="customResume") End(!Idle() && c.CustomState(false));
+        else if (stage=="customDone") End(Idle() && c.AtDoor && c.CustomState(true));
         else if (stage == "start")
         {
             var dir = System.IO.Path.Combine(Application.persistentDataPath,"IslandVillage","Player");

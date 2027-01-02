@@ -25,7 +25,7 @@ public sealed class CampGrid
     }
 
     // Preview only. Test the route with the future walls already blocking movement.
-    public enum Site { Blocked, NoAccess, NeedWood, Ready }
+    public enum Site { Blocked, NoAccess, NeedWood, Ready, NoWorker }
 
     // Committed houses remain independent of terrain and resource removal.
     public readonly struct House
@@ -121,7 +121,7 @@ public sealed class CampGrid
     }
 
     // A zero-length path means the worker is already beside the tree.
-    public List<Vector2Int> Route(Vector2Int start, Vector2Int tree)
+    public List<Vector2Int> Route(Vector2Int start, Vector2Int tree, bool exact=false)
     {
         var frontier = new Queue<Vector2Int>();
         var parent = new Dictionary<Vector2Int, Vector2Int> { [start] = start };
@@ -129,7 +129,7 @@ public sealed class CampGrid
         while (frontier.Count > 0)
         {
             var cell = frontier.Dequeue();
-            if ((cell - tree).sqrMagnitude == 1)
+            if ((cell - tree).sqrMagnitude == (exact ? 0 : 1))
             {
                 var path = new List<Vector2Int>();
                 while (cell != start)

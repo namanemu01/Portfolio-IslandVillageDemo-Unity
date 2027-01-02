@@ -30,20 +30,22 @@ $combined = @('simultaneous','preview','restored','seedMove','readMove','readMov
     'returnHome','detour','detourDone','detourDone','pairMove','redispatch','pairDone','pairDone')
 $custom = @('customStart','customResume','customDone','customDone')
 $natural = @('naturalStart','naturalDone','naturalDone')
-if ($ack -eq 'hud') { $stages = $natural + $stages + $custom + $combined }
+$staff = @('busyBuild','staffStart','staffExit')
+if ($ack -eq 'hud') { $stages = $natural + $stages + $staff + $custom + $combined }
 $stages += @('start','restart','restart')
 if ($ack -eq 'hud') { $stages = @('selection') + $stages + @('default-hud','default-quiet') }
 foreach ($case in ($stages + @($ack,'quiet'))) {
     $stage = $case -replace '^default-', ''
     $index++
     $log = "$project/$index-$case.log"
-    $render = $stage -in 'hud','selection','simultaneous','preview','customStart','naturalStart' -or ($ack -eq 'hud' -and $stage -in 'four','gather')
+    $render = $stage -in 'hud','selection','simultaneous','preview','customStart','naturalStart','staffStart' -or ($ack -eq 'hud' -and $stage -in 'four','gather')
     $mode = if ($render) { '-screen-fullscreen 0 -screen-width 960 -screen-height 540' } else { '-batchmode' }
     if ($VisibleHud -and $render) { $mode += ' -captureHud' }
     if ($case -like 'default-*') { $mode += ' -defaultView' }
     if ($stage -in $combined) { $mode += ' -combined' }
     if ($stage -in $custom) { $mode += ' -customSite' }
     if ($stage -in $natural) { $mode += ' -naturalSite' }
+    if ($stage -in $staff) { $mode += ' -staff' }
     Invoke-CampProbeProcess "$project/Player/Probe.exe" "$mode -force-d3d11 -probe $stage -logFile `"$log`"" 60
     $line = Select-String -LiteralPath $log -Pattern "^PROBE $stage .*ok=True"
     if (!$line) { throw "Missing result in $log" }
@@ -55,8 +57,9 @@ foreach ($case in ($stages + @($ack,'quiet'))) {
         if ($stage -eq 'customStart') { $started = $value }
         if ($value -ne $started) { throw "Construction clock changed in $log" }
     }
-    if ($stage -in 'customResume','naturalStart') { Start-Sleep -Seconds 10 }
-    if ($stage -eq 'start') { Start-Sleep -Seconds 7 }
+    if ($stage -in 'customResume','naturalStart') { Start-Sleep -Seconds 14 }
+    if ($stage -eq 'busyBuild') { Start-Sleep -Seconds 8 }
+    if ($stage -eq 'start') { Start-Sleep -Seconds 10 }
     if ($stage -eq 'walk') { Start-Sleep -Seconds 4 }
     if ($stage -in 'detour','pairMove') { Start-Sleep -Seconds 7 }
     if ($stage -eq 'redispatch') { Start-Sleep -Seconds 3 }

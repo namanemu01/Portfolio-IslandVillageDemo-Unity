@@ -191,6 +191,7 @@ public sealed partial class Camp
         string label = moveResult switch {
             CampGrid.Site.Ready => HasHut ? "Move preview   /   Clear" : $"Build hut   /   -{hut.wood} wood",
             CampGrid.Site.NeedWood => $"Need {hut.wood-Wood} more wood",
+            CampGrid.Site.NoWorker => "Both busy. Try again later.",
             CampGrid.Site.NoAccess => "Keep doors and jobs accessible",
             _ => "Site blocked"
         };

@@ -127,7 +127,7 @@ public sealed partial class Camp : MonoBehaviour
     {
         // Recheck live state even if the cached HUD still says Ready.
         if (!ready || dirty || HasHut || Preview(out var positions)!=CampGrid.Site.Ready ||
-            !harvest.TrySpendWood(hut.wood)) return false;
+            !AssignBuilder(hut.Candidate(hut.Plot.min,0),positions)) return false;
         for (int i=0;i<positions.Length;i++)
         {
             if (residents[i].cell == positions[i]) continue;
@@ -141,12 +141,17 @@ public sealed partial class Camp : MonoBehaviour
     {
         if (!ready || dirty || HasHut) return CampGrid.Site.Blocked;
         var result = CheckSite(origin,turns,-1);
-        return result==CampGrid.Site.Ready && Wood<hut.wood ? CampGrid.Site.NeedWood : result;
+        if (result!=CampGrid.Site.Ready) return result;
+        if (Wood<hut.wood) return CampGrid.Site.NeedWood;
+        return PlanBuilder(hut.Candidate(origin,turns),System.Array.ConvertAll(residents,r=>r.cell),out _,out _);
     }
 
     public bool StartHutAt(Vector2Int origin,int turns)
     {
-        if (PreviewNewHut(origin,turns)!=CampGrid.Site.Ready || !harvest.TrySpendWood(hut.wood)) return false;
+        var result = PreviewNewHut(origin,turns);
+        if (result==CampGrid.Site.NoWorker) Notify("Both busy. Try again later.");
+        if (result!=CampGrid.Site.Ready ||
+            !AssignBuilder(hut.Candidate(origin,turns),System.Array.ConvertAll(residents,r=>r.cell))) return false;
         hutOrigin = origin;
         hutTurns = (turns%4+4)%4;
         relocated = origin!=hut.Plot.min || hutTurns!=0;
@@ -155,7 +160,8 @@ public sealed partial class Camp : MonoBehaviour
 
     bool BeginConstruction()
     {
-        hutStartedMs = NowMs();
+        // The final step crosses the threshold. Construction time starts inside.
+        hutStartedMs = NowMs() + (builderPath.Length+1)*StepMs;
         ReserveHut();
         Commit();
         return true;
@@ -167,6 +173,13 @@ public sealed partial class Camp : MonoBehaviour
     void ShowConstruction(long now)
     {
         if (!hutModel) return;
+        if (builder>=0 && now<hutStartedMs)
+        {
+            hutModel.gameObject.SetActive(false);
+            HutStage = 0;
+            return;
+        }
+        if (!hutModel.gameObject.activeSelf) hutModel.gameObject.SetActive(true);
         int stage = HutComplete ? 5 : 1 + Mathf.Min(3,Progress(hutStartedMs,now,hut.durationMs)/25);
         if (stage == HutStage) return;
         for (int i=0;i<5;i++) hutModel.GetChild(i).gameObject.SetActive(i<stage);
@@ -201,7 +214,12 @@ public sealed partial class Camp : MonoBehaviour
     }
 
     // SLICE demo only. A preview never reserves land or deducts materials.
-    public CampGrid.Site HutPreview() => Preview(out _);
+    public CampGrid.Site HutPreview()
+    {
+        var result = Preview(out var positions);
+        return result==CampGrid.Site.Ready && !HasHut ?
+            PlanBuilder(hut.Candidate(hut.Plot.min,0),positions,out _,out _) : result;
+    }
 
     // Mats are walkable, but a house must not cover sleeping space.
     readonly System.Collections.Generic.List<Bounds> sleepingSpaces = new();
@@ -505,7 +523,7 @@ public sealed partial class Camp : MonoBehaviour
         System.Collections.Generic.List<Vector2Int> bestRoute = null;
         for (int i = 0; i < workers.Length; i++)
         {
-            if (TargetOf(i) != null) continue;
+            if (i==builder || TargetOf(i) != null) continue;
             var route = grid.Route(Cell(workers[i]), Cell(trees[target]));
             if (route == null || route.Count >= distance) continue;
             bestRoute = route;
@@ -514,7 +532,7 @@ public sealed partial class Camp : MonoBehaviour
         }
         if (best < 0)
         {
-            Notify(System.Array.TrueForAll(workerIds, id => harvest.TargetOf(id) != null)
+            Notify(builder>=0 || System.Array.TrueForAll(workerIds, id => harvest.TargetOf(id) != null)
                 ? "Both busy. Try again later." : "No path to " + key);
             return;
         }
@@ -602,7 +620,7 @@ public sealed partial class Camp : MonoBehaviour
             resources += $"    {key} {state.cuts}/{state.limit}";
         }
         GUI.Box(new Rect(8,8,Mathf.Max(285, 210 + 68 * resourceIds.Length),30), resources);
-        string Status(int id) => TargetOf(id) ?? "Idle";
+        string Status(int id) => id==builder ? (HutStage==0 ? "To site" : "Building") : TargetOf(id) ?? "Idle";
         GUI.Box(new Rect(8,40,200,28), $"Yellow: {Status(0)}     Blue: {Status(1)}");
         if (VisibleNotice.Length > 0) GUI.Box(new Rect(8,72,200,30), VisibleNotice);
         if (VisibleGain.Length > 0) GUI.Box(new Rect(214,72,218,30), gain);
@@ -610,6 +628,7 @@ public sealed partial class Camp : MonoBehaviour
         {
             var site = HutPreview();
             previewLabel = HutComplete ? $"Hut complete   Beds {Beds}" :
+                Building && HutStage==0 ? "Builder on the way" :
                 Building ? $"Building {Progress(hutStartedMs,NowMs(),hut.durationMs)}%   Beds {Beds}" :
                 site == CampGrid.Site.Ready ? $"Build hut (-{hut.wood} wood)" : $"Default site   /   {site}";
             previewAt = Time.unscaledTime + .25f;

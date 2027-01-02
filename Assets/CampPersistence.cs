@@ -28,6 +28,88 @@ public sealed partial class Camp
 
     static Vector3 Position(Vector2Int cell) => new Vector3(cell.x, .6f, cell.y);
 
+    int builder = -1;
+    Vector2Int[] builderPath;
+
+    CampGrid.Site PlanBuilder(CampGrid.House site, Vector2Int[] positions, out int chosen, out Vector2Int[] path)
+    {
+        chosen = -1;
+        path = null;
+        var check = grid.PreviewPlacement(site,positions,-1,out var future);
+        if (check!=CampGrid.Site.Ready) return check;
+        bool idle = false;
+        for (int i=0;i<positions.Length;i++)
+        {
+            if (TargetOf(i)!=null || i==builder) continue;
+            idle = true;
+            var route = future.Route(positions[i],site.door,exact:true);
+            if (route==null || (path!=null && path.Length<=route.Count)) continue;
+            chosen = i;
+            path = route.ToArray();
+        }
+        return chosen>=0 ? CampGrid.Site.Ready : idle ? CampGrid.Site.NoAccess : CampGrid.Site.NoWorker;
+    }
+
+    bool AssignBuilder(CampGrid.House site, Vector2Int[] positions)
+    {
+        var result = PlanBuilder(site,positions,out int chosen,out var path);
+        if (result==CampGrid.Site.NoWorker) Notify("Both busy. Try again later.");
+        if (result!=CampGrid.Site.Ready || !harvest.TrySpendWood(hut.wood)) return false;
+        builder = chosen;
+        builderPath = path;
+        return true;
+    }
+
+    // The single reserved house cannot move until complete. Gathering can only open more cells.
+    // Replay the same walk from the saved origin, even after an offline interruption.
+    void DrawBuilder(long now)
+    {
+        var actor = workers[builder];
+        actor.gameObject.SetActive(now<hutStartedMs);
+        if (now>=hutStartedMs) return;
+        long elapsed = Math.Max(0L,now-hutStartedMs+(builderPath.Length+1)*StepMs);
+        int step = (int)(elapsed/StepMs);
+        var from = step==0 ? residents[builder].cell : builderPath[step-1];
+        var to = step<builderPath.Length ? builderPath[step] :
+            Vector2Int.Max(CurrentHutOrigin,Vector2Int.Min(from,hut.Candidate(CurrentHutOrigin,hutTurns).plot.max-Vector2Int.one));
+        actor.position = Vector3.Lerp(Position(from),Position(to),(elapsed%StepMs)/(float)StepMs);
+    }
+
+    bool ReleaseBuilder()
+    {
+        if (builder<0) return true; // Pre-B2 timer-only construction.
+        var site = hut.Candidate(CurrentHutOrigin,hutTurns);
+        bool Free(Vector2Int cell)
+        {
+            if (!grid.CanStand(cell)) return false;
+            for (int i=0;i<residents.Length;i++)
+                if (i!=builder && (residents[i].cell==cell ||
+                    (residents[i].nextStepMs!=0 && residents[i].next==cell))) return false;
+            return true;
+        }
+        var exit = site.door;
+        if (!Free(exit))
+        {
+            int best=int.MaxValue;
+            foreach (var cell in site.plot.allPositionsWithin)
+            foreach (var delta in new[]{Vector2Int.left,Vector2Int.right,Vector2Int.up,Vector2Int.down})
+            {
+                var option = cell+delta;
+                int distance = (option-site.door).sqrMagnitude;
+                if (distance>=best || !Free(option)) continue;
+                best=distance;
+                exit=option;
+            }
+            if (best==int.MaxValue) return false;
+        }
+        residents[builder].cell=exit;
+        workers[builder].position=Position(exit);
+        workers[builder].gameObject.SetActive(true);
+        builder=-1;
+        builderPath=null;
+        return true;
+    }
+
     void Validate(CampSnapshot data, HarvestMap map)
     {
         if (data.residents == null || data.residents.Length != workerIds.Length)
@@ -57,6 +139,21 @@ public sealed partial class Camp
             {
                 if (!cells.CanStand(cell)) throw new InvalidDataException("Occupied hut plot");
                 cells.SetBlocked(cell,true);
+            }
+            if (!string.IsNullOrEmpty(data.builderId))
+            {
+                int index = Array.FindIndex(data.residents,r=>r.id==data.builderId);
+                if (index<0 || Array.IndexOf(workerIds,data.builderId)<0 ||
+                    rules.TargetOf(data.builderId)!=null || data.residents[index].nextStepMs!=0)
+                    throw new InvalidDataException("Invalid builder");
+                var previous = data.residents[index].cell;
+                foreach (var cell in data.builderPath)
+                {
+                    if (!cells.CanStand(cell) || (cell-previous).sqrMagnitude!=1)
+                        throw new InvalidDataException("Invalid builder route");
+                    previous=cell;
+                }
+                if (previous!=site.door) throw new InvalidDataException("Missing site entrance");
             }
         }
         foreach (var id in workerIds)
@@ -103,6 +200,8 @@ public sealed partial class Camp
                 relocated = data.relocated;
                 hutOrigin = data.hutOrigin;
                 hutTurns = data.hutTurns;
+                builder = Array.IndexOf(workerIds,data.builderId);
+                builderPath = data.builderPath;
                 ReserveHut();
             }
             if (store.Recovered) saveStatus = "Recovered previous save";
@@ -131,6 +230,7 @@ public sealed partial class Camp
         try
         {
             store.Save(new CampSnapshot {
+                builderId = builder<0 ? null : workerIds[builder], builderPath = builderPath,
                 relocated = relocated, hutOrigin = hutOrigin, hutTurns = hutTurns,
                 hutStartedMs = hutStartedMs, hutComplete = HutComplete, pendingCelebration = PendingCelebration, paidPlan = HasHut ? JsonUtility.ToJson(hut) : null,
                 savedAtMs = NowMs(), residents = residents, harvest = harvest.Capture()
@@ -168,7 +268,7 @@ public sealed partial class Camp
     {
         bool changed = false;
         bool stepped = false;
-        if (Building && Progress(hutStartedMs,now,hut.durationMs) == 100)
+        if (Building && Progress(hutStartedMs,now,hut.durationMs) == 100 && ReleaseBuilder())
         {
             HutComplete = true;
             PendingCelebration = resumed;
@@ -237,6 +337,7 @@ public sealed partial class Camp
         }
         for (int i=0; i<workers.Length; i++)
         {
+            if (i==builder) { DrawBuilder(now); continue; }
             var r = residents[i];
             workers[i].position = r.nextStepMs == 0 ? Position(r.cell) :
                 Vector3.Lerp(Position(r.cell), Position(r.next), 1f-(r.nextStepMs-now)/(float)StepMs);

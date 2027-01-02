@@ -1,3 +1,6 @@
+## 2027-01-02 B2 施工任务（已介绍，未考核）
+Camp.PlanBuilder → AssignBuilder → BeginConstruction，Advance 按时钟执行 DrawBuilder 和 ReleaseBuilder。面试问：为什么不能用角色是否可见判断空闲？答：工人进屋后隐藏但仍占用任务，派工要检查 builder 身份。只有完工找到出口并重新显示后才释放。可选看 SaveProbe 的 BuilderInside 断言。
+
 ## 2027-01-02 B1 操作细化（已介绍，未考核）
 CampInput.Update → Orbit 读取右键；Camp.DrawChopTimers → ChopRemaining 读取任务抵达时间与工时；ConfirmHutMenu 和 BeginMove 共用 BeginHutPreview。面试问：进度条为什么不用自己的计时器？答：直接读取任务剩余时间，赶路不会提前倒数，重开游戏或掉帧时也能与实际结算同步。可选对照 Tests/SaveProbe.cs 的 CHOP 记录。
 
