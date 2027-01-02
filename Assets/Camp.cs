@@ -1,4 +1,5 @@
 using Island.Domain.Gathering;
+using Island.Domain.Housing;
 using UnityEngine;
 
 public sealed partial class Camp : MonoBehaviour
@@ -116,8 +117,10 @@ public sealed partial class Camp : MonoBehaviour
     int hutTurns;
     Vector2Int CurrentHutOrigin => relocated ? hutOrigin : hut.Plot.min;
     long hutStartedMs;
-    public bool HutComplete { get; private set; }
-    public int Beds => 2 + (HutComplete ? 1 : 0);
+    readonly HousingRoster housing = HousingRoster.StartCamp();
+    public bool HutComplete => housing.HasHut;
+    public int Beds => housing.Capacity;
+    bool Available(int index) => index!=builder && TargetOf(index)==null && housing.CanWork(workerIds[index]);
     bool HasHut => hutStartedMs > 0;
     public bool Building => HasHut && !HutComplete;
     public static int Progress(long started, long now, int duration)
@@ -526,10 +529,12 @@ public sealed partial class Camp : MonoBehaviour
         }
 
         int best = -1, distance = int.MaxValue;
+        bool anyAvailable = false;
         System.Collections.Generic.List<Vector2Int> bestRoute = null;
         for (int i = 0; i < workers.Length; i++)
         {
-            if (i==builder || TargetOf(i) != null) continue;
+            if (!Available(i)) continue;
+            anyAvailable = true;
             var route = grid.Route(Cell(workers[i]), Cell(trees[target]));
             if (route == null || route.Count >= distance) continue;
             bestRoute = route;
@@ -538,8 +543,7 @@ public sealed partial class Camp : MonoBehaviour
         }
         if (best < 0)
         {
-            Notify(builder>=0 || System.Array.TrueForAll(workerIds, id => harvest.TargetOf(id) != null)
-                ? "Both busy. Try again later." : "No path to " + key);
+            Notify(anyAvailable ? "No path to " + key : "Both busy. Try again later.");
             return;
         }
         long job = harvest.Begin(key, workerIds[best], distance * StepMs);

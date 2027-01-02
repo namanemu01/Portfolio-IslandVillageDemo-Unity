@@ -29,6 +29,7 @@ def main():
         shutil.copy2(ROOT / "Tests/HarvestCases.cs", project / "Assets/Editor/HarvestCases.cs")
         shutil.copy2(ROOT / "Prototypes/harvest.csv", project / "harvest.csv")
         shutil.copy2(ROOT / "Tests/SaveCases.cs", project / "Assets/Editor/SaveCases.cs")
+        shutil.copy2(ROOT / "Tests/HousingCases.cs", project / "Assets/Editor/HousingCases.cs")
         graphics = ["-force-d3d11"] if os.name == "nt" else []
         try:
             result = subprocess.run([str(editor), "-batchmode", *graphics, "-projectPath", str(project),

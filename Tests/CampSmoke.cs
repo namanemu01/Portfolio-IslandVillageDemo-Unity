@@ -12,6 +12,7 @@ static class CampSmoke
     public static void Run() {
         HarvestCases.Run();
         SaveCases.Run();
+        HousingCases.Run();
         PlacementCases();
         RotationCases();
         HutModelCases();

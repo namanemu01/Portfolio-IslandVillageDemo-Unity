@@ -30,6 +30,7 @@ copy /Y "Tests\CampSmoke.cs" "%COPYDIR%\Assets\Editor\CampSmoke.cs" >nul || goto
 copy /Y "Tests\HarvestCases.cs" "%COPYDIR%\Assets\Editor\HarvestCases.cs" >nul || goto failed
 copy /Y "Prototypes\harvest.csv" "%COPYDIR%\harvest.csv" >nul || goto failed
 copy /Y "Tests\SaveCases.cs" "%COPYDIR%\Assets\Editor\SaveCases.cs" >nul || goto failed
+copy /Y "Tests\HousingCases.cs" "%COPYDIR%\Assets\Editor\HousingCases.cs" >nul || goto failed
 echo Running Unity in the background. Please wait for the final result.
 powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $q=[char]34; $a='-batchmode -force-d3d11 -projectPath '+$q+$env:COPYDIR+$q+' -executeMethod CampSmoke.Run -logFile '+$q+$env:REPORT+$q; $p=Start-Process -FilePath $env:UNITY -ArgumentList $a -WindowStyle Hidden -PassThru; if(!$p.WaitForExit(1200000)){throw 'Timeout. Check the Unity process before retrying.'}; if($p.ExitCode -ne 0){throw ('Unity exit '+$p.ExitCode)}"
 if errorlevel 1 goto failed

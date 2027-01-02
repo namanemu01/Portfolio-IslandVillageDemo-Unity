@@ -1,3 +1,6 @@
+## 2027-01-02 B2 床位与人口（已介绍，未考核）
+HousingRoster.Rescue → Admit → CanWork；采集和施工通过 Camp.Available 检查是否已入住、成年且空闲。面试问：为什么不把床位总数直接当劳动力？答：空床不会生成人，获救者可能还在等床，入住的孩子也不能派工。可选看 HousingCases 中同一人重复入住返回 AlreadyHome 的断言。
+
 ## 2027-01-02 B2 半格读档与堵门（已介绍，未考核）
 Camp.OpenCamp → Advance → DrawBuilder。面试问：怎样验证读档后人物不会跳格？答：测试包把时钟固定在出发后 499 毫秒，每步 333 毫秒。检查角色已走完一步，并从第一格向第二格走了 166/333。再验证所有出口阻塞时反复结算不会多加床位，门口放开后才出门。可选查看 Tests/SaveProbe.cs 的 ResumeWalkProbe。
 

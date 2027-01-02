@@ -40,7 +40,7 @@ public sealed partial class Camp
         bool idle = false;
         for (int i=0;i<positions.Length;i++)
         {
-            if (TargetOf(i)!=null || i==builder) continue;
+            if (!Available(i)) continue;
             idle = true;
             var route = future.Route(positions[i],site.door,exact:true);
             if (route==null || (path!=null && path.Length<=route.Count)) continue;
@@ -194,7 +194,7 @@ public sealed partial class Camp
             if (data != null && data.hutStartedMs > 0)
             {
                 PendingCelebration = data.pendingCelebration;
-                HutComplete = data.hutComplete;
+                if (data.hutComplete) housing.CompleteHut();
                 hutStartedMs = data.hutStartedMs;
                 hut = HutPlan.Parse(data.paidPlan, legacy:true);
                 relocated = data.relocated;
@@ -270,7 +270,7 @@ public sealed partial class Camp
         bool stepped = false;
         if (Building && Progress(hutStartedMs,now,hut.durationMs) == 100 && ReleaseBuilder())
         {
-            HutComplete = true;
+            housing.CompleteHut();
             PendingCelebration = resumed;
             playAfterSave = !resumed;
             previewLabel = null;
