@@ -1,3 +1,6 @@
+## 2027-01-02 B2 第三人派工（已介绍，未考核）
+CampInput.Pointer → RescueAction → AdmitCompanion → AddCompanion。面试问：为什么不在点击救援时直接创建第三名工人？答：救出后可能还没有床。先记录获救状态，分配成功再加入可派工列表。Camp.Confirm 遍历空闲居民比较路径长度，选最近者。可选看 SaveProbe 的 thirdWalk 和 thirdDone 如何验证重开不重复发奖。
+
 ## 2027-01-02 B2 搬迁与入住存档（已介绍，未考核）
 Camp.RescueCompanion / AdmitCompanion → Commit → CampStore.Save；OpenCamp → Validate → ReadHousing。面试问：木屋搬迁后如何保证住户不会丢失？答：用稳定的住所编号 hut-1 和床号 0 记录入住，坐标与朝向单独存。可选比较 SaveProbe 的 occupiedMove 与 readOccupant 日志，搬迁前后等待人数均为 0。
 
