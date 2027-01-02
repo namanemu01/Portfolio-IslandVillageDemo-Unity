@@ -117,7 +117,7 @@ public sealed partial class Camp : MonoBehaviour
     int hutTurns;
     Vector2Int CurrentHutOrigin => relocated ? hutOrigin : hut.Plot.min;
     long hutStartedMs;
-    readonly HousingRoster housing = HousingRoster.StartCamp();
+    HousingRoster housing = HousingRoster.StartCamp();
     public bool HutComplete => housing.HasHut;
     public int Beds => housing.Capacity;
     bool Available(int index) => index!=builder && TargetOf(index)==null && housing.CanWork(workerIds[index]);

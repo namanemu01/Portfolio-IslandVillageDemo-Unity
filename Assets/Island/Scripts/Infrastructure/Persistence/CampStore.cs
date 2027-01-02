@@ -4,6 +4,7 @@ using System.Text;
 using System.Security.Cryptography;
 using UnityEngine;
 using Island.Domain.Gathering;
+using Island.Domain.Housing;
 
 [Serializable]
 public sealed class CampSnapshot
@@ -26,6 +27,7 @@ public sealed class CampSnapshot
     public int hutTurns;
     public bool hutComplete, pendingCelebration;
     public Resident[] residents;
+    public HousingRoster.Resident[] roster;
     public HarvestRules.Snapshot harvest;
 }
 
@@ -38,7 +40,8 @@ public sealed class CampStore
         public string payload, checksum;
     }
 
-    public const int Schema = 5, MapVersion = 3;
+    public const int Schema = 6, MapVersion = 3;
+    const int BuilderSchema = 5;
     const int CustomSiteSchema = 4;
     const int MovedHomeSchema = 3;
     const int FixedHutSchema = 2;
@@ -70,7 +73,8 @@ public sealed class CampStore
             state.hutStartedMs = 0;
             state.paidPlan = null;
         }
-        if (state.schemaVersion < Schema)
+        if (state.schemaVersion < Schema) state.roster=null;
+        if (state.schemaVersion < BuilderSchema)
         {
             state.builderId = null;
             state.builderPath = null;
@@ -89,11 +93,20 @@ public sealed class CampStore
                 throw new InvalidDataException("Invalid custom hut site");
             state.schemaVersion = Schema;
         }
-        else if (state.schemaVersion == Schema && (string.IsNullOrEmpty(state.builderId) ||
-            state.builderPath==null || state.builderPath.Length>80 || state.hutComplete ||
-            state.hutStartedMs<=0 || state.hutTurns<0 || state.hutTurns>3 ||
-            (!state.relocated && state.hutTurns!=0)))
-            throw new InvalidDataException("Invalid construction assignment");
+        else if (state.schemaVersion==BuilderSchema || state.schemaVersion==Schema)
+        {
+            bool assigned = !string.IsNullOrEmpty(state.builderId);
+            if (state.schemaVersion==Schema && (state.roster==null || state.roster.Length!=3))
+                throw new InvalidDataException("Missing housing roster");
+            if ((state.schemaVersion==BuilderSchema && !assigned) ||
+                (assigned && (state.builderPath==null || state.builderPath.Length>80 ||
+                    state.hutComplete || state.hutStartedMs<=0)) ||
+                (!assigned && state.builderPath!=null && state.builderPath.Length!=0) ||
+                state.hutTurns<0 || state.hutTurns>3 || (!state.relocated && state.hutTurns!=0) ||
+                (state.relocated && state.hutStartedMs<=0))
+                throw new InvalidDataException("Invalid construction assignment");
+            state.schemaVersion=Schema;
+        }
         if (state.schemaVersion == Schema && state.mapVersion == 1)
         {
             // The old permanent obstacle at (1,1) becomes S1. No resident can occupy it.
@@ -158,7 +171,8 @@ public sealed class CampStore
     {
         if (!writable) throw new InvalidOperationException("Load a compatible save before writing");
         // v3 assumes a custom pose always belongs to a finished home.
-        state.schemaVersion = !string.IsNullOrEmpty(state.builderId) ? Schema :
+        state.schemaVersion = state.roster!=null ? Schema :
+            !string.IsNullOrEmpty(state.builderId) ? BuilderSchema :
             !state.relocated ? FixedHutSchema : state.hutComplete ? MovedHomeSchema : CustomSiteSchema;
         state.mapVersion = MapVersion;
         state.revision = checked(revision + 1);

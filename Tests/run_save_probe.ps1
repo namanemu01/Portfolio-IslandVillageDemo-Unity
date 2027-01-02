@@ -31,7 +31,9 @@ $combined = @('simultaneous','preview','restored','seedMove','readMove','readMov
 $custom = @('customStart','customResume','customDone','customDone')
 $natural = @('naturalStart','naturalDone','naturalDone')
 $staff = @('seedOld','old2','old4','walkSite','walkResume','busyBuild','staffStart','staffExit')
-if ($ack -eq 'hud') { $stages = $natural + $stages + $staff + $custom + $combined }
+$housing = @('rescueWait','waitBuild','waitConstruction','waitAdmit','occupiedMove','readOccupant',
+    'emptyHut','hutRescue','hutAdmit','readAfter')
+if ($ack -eq 'hud') { $stages = $natural + $stages + $housing + $staff + $custom + $combined }
 $stages += @('start','restart','restart')
 if ($ack -eq 'hud') { $stages = @('selection') + $stages + @('default-hud','default-quiet') }
 foreach ($case in ($stages + @($ack,'quiet'))) {

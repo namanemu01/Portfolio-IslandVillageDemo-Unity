@@ -8,6 +8,45 @@ public sealed partial class Camp
     public static long ProbeTime;
     public const long WalkStart=2000000000000L;
 
+    public bool HousingStep(string stage)
+    {
+        if (!ready || dirty) return false;
+        bool Waiting() => housing.Population==3 && housing.Waiting==1 && !housing.CanWork(Companion);
+        bool Settled() => housing.Population==3 && housing.Housed==3 && housing.CanWork(Companion) &&
+            System.Array.Exists(housing.Capture(),p=>p.id==Companion && p.home=="hut-1" && p.bed==0);
+        Debug.Log($"ROSTER {stage} capacity={Beds} population={housing.Population} waiting={housing.Waiting} admitted={Settled()}");
+        switch (stage)
+        {
+            case "rescueWait":
+                return !HasHut && Beds==2 && housing.Population==2 && RescueCompanion() &&
+                    !RescueCompanion() && !AdmitCompanion() && Waiting() && !dirty;
+            case "waitBuild":
+            case "emptyHut":
+                if (stage=="waitBuild" ? !Waiting() : housing.Population!=2) return false;
+                residents[0].cell=new Vector2Int(-2,1);
+                residents[1].cell=new Vector2Int(-2,-1);
+                Advance(NowMs());
+                return StartHut() && BuilderInTransit && !AdmitCompanion() && Wood==3 && !dirty;
+            case "waitConstruction":
+                return Waiting() && BuilderInside && !AdmitCompanion() && Beds==2 && Wood==3;
+            case "hutRescue":
+                return HutComplete && Beds==3 && housing.Population==2 && !AdmitCompanion() &&
+                    RescueCompanion() && Waiting() && !dirty;
+            case "waitAdmit":
+            case "hutAdmit":
+                return HutComplete && Waiting() && AdmitCompanion() && !AdmitCompanion() &&
+                    !RescueCompanion() && Settled() && !dirty && Wood==3;
+            case "occupiedMove":
+                return Settled() && ShowMovePreview(new Vector2Int(-1,-3),1)==CampGrid.Site.Ready &&
+                    ConfirmMove() && CheckRelocation() && Settled();
+            case "readOccupant":
+                return Settled() && CheckRelocation() && !AdmitCompanion() && Wood==3;
+            case "readAfter":
+                return Settled() && !relocated && !RescueCompanion() && !AdmitCompanion() && Wood==3;
+            default: return false;
+        }
+    }
+
     public bool StartWalkProbe()
     {
         residents[0].cell=new Vector2Int(-4,-4);
@@ -362,6 +401,14 @@ public class SaveProbe : MonoBehaviour
         var args = System.Environment.GetCommandLineArgs();
         switch (args[System.Array.IndexOf(args,"-probe")+1])
         {
+            case "rescueWait": recoveryProfile="RescueFirst"; Camp.ProbeTime=Camp.WalkStart; break;
+            case "waitBuild": recoveryProfile="RescueFirst"; Camp.ProbeTime=Camp.WalkStart; return;
+            case "waitConstruction": recoveryProfile="RescueFirst"; Camp.ProbeTime=Camp.WalkStart+6000; return;
+            case "waitAdmit": case "occupiedMove": case "readOccupant":
+                recoveryProfile="RescueFirst"; Camp.ProbeTime=Camp.WalkStart+20000; return;
+            case "emptyHut": recoveryProfile="HutFirst"; Camp.ProbeTime=Camp.WalkStart; break;
+            case "hutRescue": case "hutAdmit": case "readAfter":
+                recoveryProfile="HutFirst"; Camp.ProbeTime=Camp.WalkStart+20000; return;
             case "seedOld": recoveryProfile="SeedOld"; break;
             case "old2": recoveryProfile="Legacy2"; Camp.ProbeTime=Camp.WalkStart; return;
             case "old4": recoveryProfile="Legacy4"; Camp.ProbeTime=Camp.WalkStart; return;
@@ -530,6 +577,7 @@ public class SaveProbe : MonoBehaviour
         }
         else if (stage == "verify") End(c.Wood == 15 && c.Stone == 4 && c.Grass == 1 &&
             !c.IsResourceActive("T7") && !c.IsResourceActive("S1") && !c.IsResourceActive("G1") && Idle());
+        else if (Profile=="RescueFirst" || Profile=="HutFirst") End(c.HousingStep(stage));
         else if (stage=="seedOld") End(Idle() && c.MakeOldSites());
         else if (stage=="old2" || stage=="old4") End(c.ResumeOldSite(stage=="old4"));
         else if (stage=="walkSite") End(Idle() && c.StartWalkProbe());

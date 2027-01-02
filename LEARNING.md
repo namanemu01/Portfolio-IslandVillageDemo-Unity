@@ -1,3 +1,6 @@
+## 2027-01-02 B2 搬迁与入住存档（已介绍，未考核）
+Camp.RescueCompanion / AdmitCompanion → Commit → CampStore.Save；OpenCamp → Validate → ReadHousing。面试问：木屋搬迁后如何保证住户不会丢失？答：用稳定的住所编号 hut-1 和床号 0 记录入住，坐标与朝向单独存。可选比较 SaveProbe 的 occupiedMove 与 readOccupant 日志，搬迁前后等待人数均为 0。
+
 ## 2027-01-02 B2 床位与人口（已介绍，未考核）
 HousingRoster.Rescue → Admit → CanWork；采集和施工通过 Camp.Available 检查是否已入住、成年且空闲。面试问：为什么不把床位总数直接当劳动力？答：空床不会生成人，获救者可能还在等床，入住的孩子也不能派工。可选看 HousingCases 中同一人重复入住返回 AlreadyHome 的断言。
 

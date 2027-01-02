@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Island.Domain.Gathering;
+using Island.Domain.Housing;
 using UnityEngine;
 
 public sealed partial class Camp
@@ -110,8 +111,42 @@ public sealed partial class Camp
         return true;
     }
 
+    const string Companion = "R3";
+
+    internal bool RescueCompanion()
+    {
+        if (!ready || dirty || !housing.Rescue(Companion,true)) return false;
+        Commit();
+        return true;
+    }
+
+    internal bool AdmitCompanion()
+    {
+        if (!ready || dirty || housing.Admit(Companion,HousingRoster.FirstHut,0)!=HousingRoster.Admission.Assigned)
+            return false;
+        Commit();
+        return true;
+    }
+
+    static HousingRoster ReadHousing(CampSnapshot data)
+    {
+        if (data.roster==null)
+        {
+            var legacy=HousingRoster.StartCamp();
+            if (data.hutComplete) legacy.CompleteHut();
+            return legacy;
+        }
+        var restored=HousingRoster.Restore(data.hutComplete,data.roster);
+        if (!restored.CanWork("R1") || !restored.CanWork("R2") ||
+            !Array.Exists(data.roster,p=>p.id==Companion && p.adult))
+            throw new InvalidDataException("Invalid camp residents");
+        return restored;
+    }
+
     void Validate(CampSnapshot data, HarvestMap map)
     {
+        // Validate both slots before choosing one, including duplicate beds and residents.
+        ReadHousing(data);
         if (data.residents == null || data.residents.Length != workerIds.Length)
             throw new InvalidDataException("Resident count mismatch");
         var rules = HarvestRules.Restore(map, NowMs, data.harvest);
@@ -181,7 +216,11 @@ public sealed partial class Camp
         try
         {
             var data = store.Load(state => Validate(state,map));
-            if (data != null) harvest = HarvestRules.Restore(map, NowMs, data.harvest);
+            if (data != null)
+            {
+                harvest = HarvestRules.Restore(map, NowMs, data.harvest);
+                housing = ReadHousing(data);
+            }
             for (int i=0; i<workers.Length; i++)
             {
                 string id = workerIds[i];
@@ -194,7 +233,6 @@ public sealed partial class Camp
             if (data != null && data.hutStartedMs > 0)
             {
                 PendingCelebration = data.pendingCelebration;
-                if (data.hutComplete) housing.CompleteHut();
                 hutStartedMs = data.hutStartedMs;
                 hut = HutPlan.Parse(data.paidPlan, legacy:true);
                 relocated = data.relocated;
@@ -230,6 +268,7 @@ public sealed partial class Camp
         try
         {
             store.Save(new CampSnapshot {
+                roster = housing.Population>2 ? housing.Capture() : null,
                 builderId = builder<0 ? null : workerIds[builder], builderPath = builderPath,
                 relocated = relocated, hutOrigin = hutOrigin, hutTurns = hutTurns,
                 hutStartedMs = hutStartedMs, hutComplete = HutComplete, pendingCelebration = PendingCelebration, paidPlan = HasHut ? JsonUtility.ToJson(hut) : null,
