@@ -10,7 +10,8 @@ public sealed class CampInput : MonoBehaviour
     bool orbiting;
     float lastOrbitX;
     bool pressedAxe, pressedBuild, pressedSite;
-    const float HoldSeconds = .45f;
+    const float HoldSeconds = .5f;
+    const int OrbitButton = 1; // Right mouse button. The wheel is reserved for zoom.
     float pressedAt;
     bool holdChecked;
     Vector2Int dragOrigin;
@@ -20,6 +21,7 @@ public sealed class CampInput : MonoBehaviour
     MoveControl ControlAt(Vector2 p)
     {
         p.y = Screen.height-p.y;
+        if (camp.HutMenu && camp.MoveOption.Contains(p)) return MoveControl.Confirm;
         if (camp.RotateButton.Contains(p)) return MoveControl.Rotate;
         if (camp.CancelButton.Contains(p)) return MoveControl.Cancel;
         if (camp.ConfirmMoveButton.Contains(p)) return MoveControl.Confirm;
@@ -80,6 +82,7 @@ public sealed class CampInput : MonoBehaviour
     {
         tracking = orbiting = false;
         if (camp && camp.Moving) camp.HideMovePreview();
+        if (camp) camp.CloseHutMenu();
     }
     void OnApplicationFocus(bool focused)
     {
@@ -88,15 +91,14 @@ public sealed class CampInput : MonoBehaviour
 
     void Update()
     {
-        if (camp.Moving && Input.GetKeyDown(KeyCode.Escape))
+        if ((camp.Moving || camp.HutMenu) && Input.GetKeyDown(KeyCode.Escape))
         {
-            tracking = false;
-            camp.HideMovePreview();
+            CancelGesture();
             return;
         }
-        if (Input.touchCount == 0 && Input.GetMouseButton(2))
+        if (Input.touchCount == 0 && Input.GetMouseButton(OrbitButton))
         {
-            Orbit(Input.mousePosition.x, Input.GetMouseButtonDown(2));
+            Orbit(Input.mousePosition.x, Input.GetMouseButtonDown(OrbitButton));
             return;
         }
         orbiting = false;
@@ -143,7 +145,7 @@ public sealed class CampInput : MonoBehaviour
             start = previous = point;
             pressedAt = Time.unscaledTime;
             holdChecked = false;
-            if (camp.Moving)
+            if (camp.Moving || camp.HutMenu)
             {
                 pressedControl = ControlAt(point);
                 dragOrigin = camp.MoveOrigin;
@@ -155,6 +157,15 @@ public sealed class CampInput : MonoBehaviour
         }
         if (!tracking) return;
         dragged |= (point-start).magnitude > Mathf.Max(6,Screen.height*.012f);
+        if (camp.HutMenu)
+        {
+            if (!up) return;
+            tracking = false;
+            if (!dragged && pressedControl==MoveControl.Confirm && ControlAt(point)==pressedControl)
+                camp.ConfirmHutMenu();
+            else camp.CloseHutMenu();
+            return;
+        }
         if (!camp.Moving && !holdChecked && !dragged && !pressedAxe && !pressedBuild && !pressedSite &&
             Time.unscaledTime-pressedAt>=HoldSeconds)
         {
@@ -184,6 +195,10 @@ public sealed class CampInput : MonoBehaviour
             else camp.StartHut();
         }
         else if (pressedAxe) camp.Confirm();
-        else camp.Select(point);
+        else
+        {
+            camp.Select(point);
+            if (camp.SelectedKind=="") camp.OpenHutMenu(point);
+        }
     }
 }

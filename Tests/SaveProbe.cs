@@ -42,6 +42,7 @@ public sealed partial class Camp
     }
 
     public CampGrid.Site PreviewStatus => moveResult;
+    public float T7Remaining => ChopRemaining(System.Array.IndexOf(resourceIds,"T7"),NowMs());
 
     public bool NaturalHouse(bool complete)
     {
@@ -498,8 +499,26 @@ public class SaveProbe : MonoBehaviour
                     Point(tree,false,true);
                     Click(c.Axe);
                     if (Idle()) { End(false); yield break; }
+                    if (cut==0)
+                    {
+                        if (c.T7Remaining!=0) { End(false); yield break; }
+                        while (!Idle() && c.T7Remaining==0) yield return null;
+                        float first=c.T7Remaining;
+                        yield return new WaitForSecondsRealtime(.7f);
+                        float later=c.T7Remaining;
+                        Debug.Log($"CHOP start={first:F3} remaining={later:F3}");
+                        if (later<=0 || later>=first) { End(false); yield break; }
+                        if (System.Array.IndexOf(args,"-captureHud")>=0)
+                        {
+                            yield return new WaitForEndOfFrame();
+                            var timer=ScreenCapture.CaptureScreenshotAsTexture();
+                            File.WriteAllBytes("chop.png",timer.EncodeToPNG());
+                            Destroy(timer);
+                        }
+                    }
                     if (cut==3) break;
                     while (!Idle()) yield return null;
+                    if (c.T7Remaining!=0) { End(false); yield break; }
                 }
                 Click(c.ChooseSiteButton);
                 Point(cam.WorldToScreenPoint(new Vector3(3,1,3)),true);
@@ -570,7 +589,23 @@ public class SaveProbe : MonoBehaviour
             Vector2 roof=cam.WorldToScreenPoint(new Vector3(3,1,3));
             Point(roof,true);
             Point(roof,false,true);
-            if (c.Moving) { End(false); yield break; }
+            if (c.Moving || !c.HutMenu) { End(false); yield break; }
+            if (System.Array.IndexOf(args,"-captureHud")>=0)
+            {
+                yield return new WaitForEndOfFrame();
+                var menu=ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes("hut-menu.png",menu.EncodeToPNG());
+                Destroy(menu);
+            }
+            Click(c.CancelButton);
+            if (c.Moving || c.HutMenu) { End(false); yield break; }
+            Point(roof,true);
+            Point(roof,false,true);
+            Click(c.ConfirmMoveButton);
+            if (!c.Moving || c.HutMenu || c.MoveTurns!=0 || c.MoveOrigin!=new Vector2Int(2,2))
+            { End(false); yield break; }
+            Click(c.CancelButton);
+            Debug.Log("HUT_MENU cancel and confirm OK");
             Point(roof,true);
             yield return new WaitForSecondsRealtime(.55f);
             Point(roof);

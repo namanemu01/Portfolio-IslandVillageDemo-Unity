@@ -556,10 +556,45 @@ public sealed partial class Camp : MonoBehaviour
         GUI.color = color;
     }
 
+    float ChopRemaining(int index,long now)
+    {
+        var key = resourceIds[index];
+        if (harvest.IsRock(key) || harvest.IsGrass(key)) return 0;
+        var task = harvest.Read(key);
+        if (task.job==0 || task.workMs<=0 || now<task.arrivalMs) return 0;
+        return Mathf.Clamp01(1f-(now-task.arrivalMs)/(float)task.workMs);
+    }
+
+    void DrawChopTimers()
+    {
+        if (Event.current.type!=EventType.Repaint) return;
+        long now = NowMs();
+        var saved = GUI.color;
+        for (int i=0;i<trees.Length;i++)
+        {
+            float remaining = ChopRemaining(i,now);
+            if (remaining<=0) continue;
+            var crown = trees[i].TransformPoint(localPickPoints[i]);
+            var pixel = view.WorldToScreenPoint(crown);
+            if (pixel.z<=0) continue;
+            float radius = crown.y*.36f/.775f;
+            float top = Screen.height-pixel.y-radius*Screen.height/(2*view.orthographicSize);
+            if (selected==i) top = Mathf.Min(top,Axe.yMin);
+            float width = Mathf.Clamp(Screen.height*.105f,54,100);
+            var rect = new Rect(pixel.x-width*.5f,top-15,width,10);
+            GUI.color = new Color(.025f,.12f,.08f,.94f);
+            GUI.DrawTexture(rect,Texture2D.whiteTexture);
+            GUI.color = new Color(.3f,1f,.38f);
+            GUI.DrawTexture(new Rect(rect.x+2,rect.y+2,(width-4)*remaining,6),Texture2D.whiteTexture);
+        }
+        GUI.color = saved;
+    }
+
     void OnGUI()
     {
         if (saveStatus != null) GUI.Box(new Rect(8,140,440,30),saveStatus);
         if (!ready) return;
+        DrawChopTimers();
         string resources = $"Wood {Wood}    Stone {Stone}    Grass {Grass}";
         foreach (string key in resourceIds)
         {

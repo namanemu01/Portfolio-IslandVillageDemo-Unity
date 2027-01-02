@@ -57,18 +57,40 @@ public sealed partial class Camp
         return true;
     }
 
-    public bool BeginMove(Vector2 point)
+    public bool HutMenu { get; private set; }
+    public Rect MoveOption => new Rect(CancelButton.x,CancelButton.y-38,ConfirmMoveButton.xMax-CancelButton.x,34);
+    public void CloseHutMenu() => HutMenu = false;
+
+    public void OpenHutMenu(Vector2 point)
+    {
+        HutMenu = HitsHut(point);
+        if (HutMenu) selected = -1;
+    }
+
+    public void ConfirmHutMenu()
+    {
+        if (!HutMenu) return;
+        CloseHutMenu();
+        BeginHutPreview();
+    }
+
+    bool HitsHut(Vector2 point)
     {
         if (!ready || dirty || !HutComplete || !hutModel) return false;
         var ray = view.ScreenPointToRay(point);
         foreach (var part in hutModel.GetComponentsInChildren<Renderer>())
-        {
-            if (!part.bounds.IntersectRay(ray)) continue;
-            selected = -1;
-            ShowMovePreview(CurrentHutOrigin,hutTurns);
-            return Moving;
-        }
+            if (part.bounds.IntersectRay(ray)) return true;
         return false;
+    }
+
+    public bool BeginMove(Vector2 point) => HitsHut(point) && BeginHutPreview();
+
+    bool BeginHutPreview()
+    {
+        if (!ready || dirty || !HutComplete || !hutModel) return false;
+        selected = -1;
+        ShowMovePreview(CurrentHutOrigin,hutTurns);
+        return Moving;
     }
 
     public CampGrid.Site ShowMovePreview(Vector2Int origin, int turns)
@@ -131,6 +153,13 @@ public sealed partial class Camp
 
     void DrawMovePreview()
     {
+        if (HutMenu)
+        {
+            GUI.Box(MoveOption,"Hut   /   Move");
+            GUI.Box(CancelButton,"Cancel");
+            GUI.Box(ConfirmMoveButton,"Confirm");
+            return;
+        }
         if (!moveGhost || !moveGhost.gameObject.activeSelf || Event.current.type!=EventType.Repaint) return;
         var saved = GUI.color;
         var plot = moveSite.plot;
